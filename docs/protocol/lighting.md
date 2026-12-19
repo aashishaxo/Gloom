@@ -34,6 +34,10 @@ English names from the app's English language table.
 | 16 | custom | Custom lighting (per key) | | | palette only | |
 
 - **Brightness:** slider 0–4. **Speed:** slider 0–4. App default brightness 3, speed 1.
+- **Breathing ignores brightness** (tested 2026-12-19): ICTUS sent brightness `00` and `04` in
+  turn on Breathing and the keyboard confirmed each, but the light did not change, while Static
+  went dark at `00`. The vendor app's brightness slider sends the same `0B` packet (its handler
+  only calls `setLightConfig`). Colour changes on Breathing do show. Other effects not checked.
 - **Colour:** full colour picker, sent as HSV with each channel scaled to 0–255. A "Color"
   checkbox sets the colour flag (byte 11) on or off; what "off" looks like on each effect
   (probably the built-in rainbow) is still to be seen on the keyboard.
@@ -62,6 +66,9 @@ Packet layout, first read from the app code, then **confirmed by capture on 2026
   colour flag and colour index belong, so H S V sit one byte early. Effect, brightness, speed and
   direction were in place. ICTUS now reads the colour only from an 11-field reply and otherwise
   shows its default colour with a note. Why the keyboard does this is not known yet.
+  The retest the same day gave the same 10-field layout on both reads, each after an ICTUS write
+  with the colour flag on: `FF`, then the written H S V at bytes 12–14 (3 of 3 reads). A read
+  after a write with the colour flag off has not been recorded yet.
 - Byte 11 of a `0A` reply is not always the stored colour flag: at app start it read `01` for
   Spin, while the `16` read of Spin a few seconds later gave `00`.
 - `<b12>`: the app's code calls it `singleColorIndex` and its own writes (`setLightConfig`)
