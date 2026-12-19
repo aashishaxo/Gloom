@@ -96,7 +96,9 @@
       clamp(settings.speed, 4),
       // The vendor app sends 1 when no arrow is chosen, which is always the case without a direction.
       effect.direction ? clamp(settings.direction, 1) : 1,
-      effect.value !== 0 && settings.colorOn ? 1 : 0,
+      // Only effects with a colour setting get the flag: on Meteor and the like it replaces their
+      // own colours with one colour, which the vendor app never does.
+      effect.color && settings.colorOn ? 1 : 0,
       0x00,
       h, s, v,
     ]);

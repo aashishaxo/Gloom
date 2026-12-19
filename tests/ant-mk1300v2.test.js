@@ -53,6 +53,15 @@ test('encodeLight forces colour flag off for effect 0', () => {
   assert.equal(data[11], 0);
 });
 
+// The keyboard draws a colourless effect (Meteor) in one colour if the flag is on (seen 2026-12-19);
+// the vendor app never sends the flag for those effects, so they keep their own colours.
+test('encodeLight sends the colour flag only for effects with a colour setting', () => {
+  for (const effect of kb.effects) {
+    const flag = kb.encodeLight({ ...kb.defaults, effect: effect.value, colorOn: true })[11];
+    assert.equal(flag, effect.color ? 1 : 0, effect.name);
+  }
+});
+
 test('encodeLight clamps', () => {
   const data = kb.encodeLight({ ...kb.defaults, effect: 5, brightness: 9, speed: -2, direction: 5 });
   assert.equal(data[8], 4);
