@@ -13,7 +13,9 @@
   }
 
   // report: { kind: 'output' | 'feature', reportId, data: Uint8Array }
-  // rule:   { kind, reportId, length, prefix: number[], zeroFrom }
+  // rule:   { kind, reportId, length, prefix: number[], zeroAt?: number[], zeroFrom }
+  //         zeroAt lists byte positions inside the packet that must be 0 (e.g. between a key number
+  //         and its colour); every byte from zeroFrom on must be 0 too.
   function isAllowed(rules, report) {
     const { kind, reportId, data } = report;
     return rules.some((rule) =>
@@ -21,6 +23,7 @@
       rule.reportId === reportId &&
       data.length === rule.length &&
       rule.prefix.every((byte, i) => data[i] === byte) &&
+      (rule.zeroAt || []).every((i) => data[i] === 0) &&
       data.subarray(rule.zeroFrom).every((byte) => byte === 0));
   }
 

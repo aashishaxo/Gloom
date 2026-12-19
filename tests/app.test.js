@@ -75,9 +75,9 @@ test('connectSettings shows the current effect with its own saved settings', asy
   assert.deepEqual(fake.sent.map((r) => [r.data[1], r.data[7]]), [[0x0A, 0], [0x16, 2]]);
 });
 
-// Per-key custom lighting (16) is not offered: the form must not mix its values into Static.
+// An effect ICTUS does not offer (17, none known): the form must not mix its values into Static.
 test('connectSettings loads Static\'s own settings when the keyboard is on an effect ICTUS does not offer', async () => {
-  const { fake, link } = await keyboardOn(16);
+  const { fake, link } = await keyboardOn(17);
   const result = await connectSettings(kb, link);
   assert.equal(result.offered, false);
   assert.deepEqual(result.settings, { effect: 1, brightness: 2, speed: 1, direction: 1, colorOn: true, color: '#00ff00' });
