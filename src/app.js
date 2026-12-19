@@ -23,14 +23,16 @@
     return { settings: { ...read, colorOn: defaults.colorOn, color: defaults.color }, colourRead: false };
   }
 
-  // What Connect shows: the keyboard's current effect with its own saved settings. On an effect
-  // ICTUS does not offer (per-key custom lighting), Static's own settings instead, so a Save never
-  // writes one effect with another effect's values.
+  // What Connect shows: the keyboard's current effect with its own saved settings, and every key's
+  // colour for Custom lighting (read once here, as the vendor app does at start-up). On an effect
+  // ICTUS does not offer, Static's own settings instead, so a Save never writes one effect with
+  // another effect's values.
   async function connectSettings(kb, link) {
     let read = await kb.readCurrent(link);
     const offered = kb.effects.some((e) => e.value === read.effect);
     if (!offered) read = await kb.readEffect(link, kb.defaults.effect);
-    return { ...withColour(read, kb.defaults), offered };
+    const keys = await kb.readKeyColours(link);
+    return { ...withColour(read, kb.defaults), offered, keys };
   }
 
   // Which setting groups the chosen effect uses, and the note shown in place of one it does not.
@@ -43,10 +45,12 @@
     let speedNote = '';
     if (!e.speed) speedNote = `${e.name} has no speed setting.`;
     else if (e.maxSpeed < 4) speedNote = `Speed ${e.maxSpeed + 1} turns ${e.name}'s lights off, in the Ant Esports app too, so ICTUS does not offer it.`;
+    let colour = { on: e.color, note: e.color ? '' : `${e.name} has no colour setting.` };
+    if (e.perKey) colour = { on: true, note: 'Pick a colour, then click or drag across keys on the drawing.' };
     return {
       brightness: { on: e.brightness && !ignored, note: brightnessNote },
       speed: { on: e.speed, note: speedNote },
-      colour: { on: e.color, note: e.color ? '' : `${e.name} has no colour setting.` },
+      colour,
     };
   }
 
@@ -61,14 +65,53 @@
     };
   }
 
-  // True when Save would send something other than what the keyboard holds. `held` is null when
-  // the keyboard is on an effect ICTUS cannot show, so anything shown is a change.
-  function isDirty(kb, held, shown) {
-    if (!shown) return false;
-    if (!held) return true;
-    const a = kb.encodeLight(held);
-    const b = kb.encodeLight(shown);
-    return a.some((byte, i) => byte !== b[i]);
+  // Per-key colours are '#rrggbb' strings, one per grid number. The keys whose painted colour
+  // differs from the stored one (case ignored), in index order; `stored` null means all dark.
+  function keyWrites(stored, painted) {
+    const writes = [];
+    painted.forEach((colour, index) => {
+      const now = colour.toLowerCase();
+      if (now !== (stored ? stored[index].toLowerCase() : '#000000')) writes.push({ index, colour: now });
+    });
+    return writes;
+  }
+
+  function paintKeys(keys, indexes, colour) {
+    const painted = [...keys];
+    for (const i of indexes) painted[i] = colour.toLowerCase();
+    return painted;
+  }
+
+  // What Save sends, in order: the lighting write (0B) when its bytes differ from what the keyboard
+  // holds, then, on Custom lighting, one key write (14) per changed key. `held` is null when the
+  // keyboard is on an effect ICTUS cannot show, so the lighting write always goes.
+  function packetsToSend(kb, held, shown, stored) {
+    if (!shown) return [];
+    const packets = [];
+    const light = kb.encodeLight(shown);
+    if (!held || kb.encodeLight(held).some((byte, i) => byte !== light[i])) packets.push(light);
+    const perKey = kb.effects.find((e) => e.value === shown.effect).perKey;
+    if (perKey && shown.keys) {
+      for (const w of keyWrites(stored, shown.keys)) packets.push(kb.encodeKeyColour(w.index, w.colour));
+    }
+    return packets;
+  }
+
+  // True when Save would send anything.
+  function isDirty(kb, held, shown, stored = null) {
+    return packetsToSend(kb, held, shown, stored).length > 0;
+  }
+
+  // The status after a save: what the keyboard confirmed, and what to do when it stopped part-way.
+  function saveMessage({ switched, total, saved, error }) {
+    const lead = switched ? 'Switched to Custom lighting and saved' : 'Saved';
+    if (error) {
+      if (saved > 0) return `${lead} ${saved} of ${total} keys, then: ${error}. Save again to send the rest.`;
+      if (switched) return `Switched to Custom lighting, then: ${error}. Save again to send the keys.`;
+      return `Not saved: ${error}`;
+    }
+    if (total === 0) return switched ? 'Switched to Custom lighting. The keyboard confirmed it.' : 'Saved. The keyboard confirmed it.';
+    return `${lead} ${total} key${total === 1 ? '' : 's'}. The keyboard confirmed ${total === 1 ? 'it' : 'each'}.`;
   }
 
   // The vendor app's preset swatches (docs/protocol/lighting.md), without its duplicate.
@@ -394,7 +437,10 @@
     });
   }
 
-  const api = { supportMessage, findCollection, withColour, connectSettings, controlState, fitSpeed, isDirty };
+  const api = {
+    supportMessage, findCollection, withColour, connectSettings, controlState, fitSpeed, isDirty,
+    keyWrites, paintKeys, packetsToSend, saveMessage,
+  };
   (globalThis.ICTUS = globalThis.ICTUS || {}).app = api;
   if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', init);
   if (typeof module !== 'undefined') module.exports = api;
