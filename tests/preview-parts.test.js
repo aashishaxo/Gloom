@@ -48,3 +48,31 @@ test('the preview runs Wave top to bottom', () => {
   const later = (0.5 * 2 / 6.25) / (fx.RATE[2] * 0.35); // time for the pattern to travel 2 rows
   assert.ok(close(fx.sample(7, key(5, 3), 1 + later, ctx).rgb, fx.sample(7, key(5, 1), 1, ctx).rgb));
 });
+
+// The keyboard numbers keys by grid position, row × 21 + column (the vendor app's device file).
+test('every key has a unique grid number, row by row', () => {
+  const indexes = layout.keys.map((k) => k.index);
+  assert.ok(indexes.every((i) => Number.isInteger(i) && i >= 0 && i < 126), 'grid numbers in 0-125');
+  assert.equal(new Set(indexes).size, 104);
+  const rows = [...new Set(layout.keys.map((k) => k.y))].sort((a, b) => a - b);
+  for (const k of layout.keys) assert.equal(Math.floor(k.index / 21), rows.indexOf(k.y), k.code || k.label);
+});
+
+test('grid numbers match the keyboard\'s own', () => {
+  const byCode = Object.fromEntries(layout.keys.filter((k) => k.code).map((k) => [k.code, k.index]));
+  assert.deepEqual(
+    ['Escape', 'F1', 'PrintScreen', 'ScrollLock', 'Pause', 'Backquote', 'Digit1', 'KeyA', 'KeyM', 'NumpadEnter', 'Space', 'Numpad0', 'NumpadDecimal']
+      .map((code) => byCode[code]),
+    [0, 1, 13, 14, 15, 21, 22, 64, 92, 104, 111, 123, 124]);
+});
+
+test('Custom lighting draws each key in its own colour', () => {
+  const a = layout.keys.find((k) => k.code === 'KeyA');
+  const keys = new Array(126).fill('#000000');
+  const draw = (colour) => { keys[64] = colour; return fx.sample(16, a, 0, { colour: null, speed: 2, presses: [], keys }); };
+  assert.deepEqual(draw('#ff0000'), { rgb: [1, 0, 0], i: 1 });
+  const dim = draw('#800000');
+  assert.ok(close(dim.rgb, [1, 0, 0]) && Math.abs(dim.i - 128 / 255) < 1e-9, JSON.stringify(dim));
+  assert.equal(draw('#000000').i, 0);
+  assert.equal(fx.sample(16, a, 0, { colour: null, speed: 2, presses: [] }).i, 0);
+});

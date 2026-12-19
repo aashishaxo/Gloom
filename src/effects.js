@@ -1,4 +1,4 @@
-// ICTUS preview: how each of the keyboard's 16 built-in effects is drawn on the page.
+// ICTUS preview: how each of the keyboard's 16 built-in effects, and Custom lighting, is drawn on the page.
 // These are ICTUS's own approximations from the effect names; the keyboard runs its own firmware
 // animation, which may differ (the page says so next to the preview).
 // sample(effect, key, t, ctx) returns { rgb: [r, g, b] in 0..1, i: intensity 0..1 }.
@@ -38,7 +38,8 @@
   const frac = (x) => x - Math.floor(x);
   const bump = (d, width) => Math.exp(-((d / width) ** 2));
 
-  // ctx: { colour: [r,g,b] or null for the effect's own colours, speed, presses: [{x, y, t}] }
+  // ctx: { colour: [r,g,b] or null for the effect's own colours, speed, presses: [{x, y, t}],
+  //        keys: '#rrggbb' per grid number, for Custom lighting }
   // Returns { rgb, i } where i is the light's intensity 0..1 before brightness.
   function sample(effect, k, t, ctx) {
     const x = k.x + k.w / 2;
@@ -127,6 +128,12 @@
         const level = 0.5 + 0.5 * Math.sin(TAU * t * r * 0.22);
         const height = 1 - ny;
         return { rgb: tint(height * 0.5), i: 0.08 + 0.92 * Math.min(1, Math.max(0, (level - height) * 4 + 0.5)) };
+      }
+      case 16: { // Custom lighting: each key in its own colour; the brightest channel is its intensity
+        const colour = ctx.keys?.[k.index];
+        const c = colour ? hexRgb(colour) : [0, 0, 0];
+        const i = Math.max(...c);
+        return i === 0 ? { rgb: [0, 0, 0], i: 0 } : { rgb: c.map((v) => v / i), i };
       }
       default: return { rgb: [0, 0, 0], i: 0 };
     }
