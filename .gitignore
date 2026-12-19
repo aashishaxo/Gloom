@@ -1,0 +1,7 @@
+# Raw USB captures can contain keystrokes typed while recording. Never commit them.
+captures/
+*.pcap
+*.pcapng
+
+# Python bytecode
+__pycache__/

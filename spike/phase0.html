@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ICTUS phase 0: can Chrome reach the devices?</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+  h1 { font-size: 1.3rem; margin-bottom: .25rem; }
+  p.note { color: #555; margin-top: 0; }
+  .row { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0; }
+  button { font: inherit; padding: .5rem .9rem; border: 1px solid #888; border-radius: 6px; background: #f4f4f4; cursor: pointer; }
+  button:hover { background: #e8e8e8; }
+  pre { background: #111; color: #e6e6e6; padding: 1rem; border-radius: 6px; overflow-x: auto; white-space: pre-wrap; min-height: 6rem; }
+  .ok { color: #7ee787; } .bad { color: #ff7b72; } .dim { color: #8b949e; }
+</style>
+</head>
+<body>
+<h1>ICTUS phase 0: can Chrome reach the devices?</h1>
+<p class="note">Read-only. This page lists what Chrome exposes for each device and opens it, but never sends or
+requests a report. Run it twice: once opened from disk (<code>file://</code>) and once from localhost.</p>
+
+<div class="row">
+  <button id="pick-kb">1. Pick keyboard (MK1300 V2)</button>
+  <button id="pick-mouse">2. Pick mouse (Orcus)</button>
+  <button id="list">List already allowed devices</button>
+  <button id="copy">Copy results</button>
+  <button id="clear">Clear</button>
+</div>
+<pre id="out"></pre>
+
+<script>
+'use strict';
+
+// USB IDs from Windows enumeration on 2026-12-17 (see docs/design.md).
+var DEVICES = {
+  keyboard: { vendorId: 0x36AE, productId: 0xFE9C, label: 'Ant Esports MK1300 V2' },
+  mouse:    { vendorId: 0x30FA, productId: 0x1440, label: 'Cosmic Byte Orcus' }
+};
+
+var out = document.getElementById('out');
+var lines = [];
+
+function hex(n, width) { return '0x' + n.toString(16).toUpperCase().padStart(width || 4, '0'); }
+
+function log(text, cls) {
+  lines.push(text);
+  var span = document.createElement('span');
+  if (cls) span.className = cls;
+  span.textContent = text + '\n';
+  out.appendChild(span);
+}
+
+function usagePageName(page) {
+  if (page >= 0xFF00) return 'vendor-defined';
+  return { 0x01: 'generic desktop', 0x07: 'keyboard', 0x08: 'LEDs', 0x09: 'buttons', 0x0C: 'consumer' }[page] || 'other';
+}
+
+// Sum of reportSize * reportCount over the report's items, in bytes (excluding the report ID byte).
+function reportBytes(report) {
+  var bits = 0;
+  (report.items || []).forEach(function (item) { bits += item.reportSize * item.reportCount; });
+  return Math.ceil(bits / 8);
+}
+
+function describeReports(kind, reports, indent) {
+  if (!reports || reports.length === 0) return;
+  var parts = reports.map(function (r) { return 'id ' + r.reportId + ' (' + reportBytes(r) + ' bytes)'; });
+  log(indent + kind + ': ' + parts.join(', '));
+}
+
+function describeCollection(c, indent) {
+  var vendor = c.usagePage >= 0xFF00;
+  log(indent + 'collection usagePage ' + hex(c.usagePage) + ' (' + usagePageName(c.usagePage) + '), usage ' +
+      hex(c.usage) + (vendor ? '   <-- vendor' : ''), vendor ? 'ok' : null);
+  describeReports('input  reports', c.inputReports, indent + '  ');
+  describeReports('output reports', c.outputReports, indent + '  ');
+  describeReports('feature reports', c.featureReports, indent + '  ');
+  (c.children || []).forEach(function (child) { describeCollection(child, indent + '  '); });
+}
+
+async function describeDevice(d, i) {
+  log('');
+  log('Device ' + (i + 1) + ': "' + d.productName + '"  ' + hex(d.vendorId) + ':' + hex(d.productId));
+  if (d.collections.length === 0) log('  (no collections exposed)', 'bad');
+  d.collections.forEach(function (c) { describeCollection(c, '  '); });
+
+  // Opening sends nothing to the device; it only proves Chrome can get a handle.
+  try {
+    if (!d.opened) await d.open();
+    log('  open(): OK', 'ok');
+    await d.close();
+  } catch (e) {
+    log('  open(): FAILED - ' + e.name + ': ' + e.message, 'bad');
+  }
+}
+
+async function pick(key) {
+  var want = DEVICES[key];
+  log('');
+  log('=== ' + key + ' (' + want.label + ') ===');
+  try {
+    // No usagePage filter on purpose: show every collection Chrome lets us see.
+    var found = await navigator.hid.requestDevice({ filters: [{ vendorId: want.vendorId, productId: want.productId }] });
+    if (found.length === 0) { log('No device chosen (picker closed, or Chrome hid every interface).', 'bad'); return; }
+    log(found.length + ' HID interface(s) returned.');
+    for (var i = 0; i < found.length; i++) await describeDevice(found[i], i);
+  } catch (e) {
+    log('requestDevice failed - ' + e.name + ': ' + e.message, 'bad');
+  }
+}
+
+async function listAllowed() {
+  log('');
+  log('=== already allowed devices ===');
+  var ds = await navigator.hid.getDevices();
+  if (ds.length === 0) log('none (permission may not persist on this origin)', 'dim');
+  for (var i = 0; i < ds.length; i++) await describeDevice(ds[i], i);
+}
+
+function environment() {
+  log('Page origin : ' + location.protocol + '//' + location.host + location.pathname);
+  log('Secure ctx  : ' + window.isSecureContext, window.isSecureContext ? 'ok' : 'bad');
+  log('WebHID      : ' + ('hid' in navigator ? 'available' : 'NOT available'), 'hid' in navigator ? 'ok' : 'bad');
+  log('Browser     : ' + navigator.userAgent);
+}
+
+document.getElementById('pick-kb').onclick = function () { pick('keyboard'); };
+document.getElementById('pick-mouse').onclick = function () { pick('mouse'); };
+document.getElementById('list').onclick = listAllowed;
+document.getElementById('clear').onclick = function () { lines = []; out.textContent = ''; environment(); };
+document.getElementById('copy').onclick = function () {
+  navigator.clipboard.writeText(lines.join('\n')).then(
+    function () { log('(copied to clipboard)', 'dim'); },
+    function () { log('(copy failed: select the text and copy it by hand)', 'bad'); });
+};
+
+if ('hid' in navigator) {
+  navigator.hid.addEventListener('connect', function (e) { log('[event] connected: ' + e.device.productName, 'dim'); });
+  navigator.hid.addEventListener('disconnect', function (e) { log('[event] disconnected: ' + e.device.productName, 'dim'); });
+} else {
+  document.querySelectorAll('button').forEach(function (b) { if (b.id !== 'copy' && b.id !== 'clear') b.disabled = true; });
+}
+
+environment();
+</script>
+</body>
+</html>

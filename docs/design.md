@@ -1,7 +1,7 @@
 # Peripheral Panel: design
 
-Date: 2026-12-17. Status: draft, waiting for the user's approval.
-Project folder: `D:\ICTUS` (git repo, no commits yet).
+Date: 2026-12-17. Status: approved 2026-12-19; phase 0 done.
+Project folder: `D:\ICTUS` (git repo).
 
 ## Intent
 
@@ -18,6 +18,10 @@ mapping, DPI and similar) set from one web page, with **nothing running in the b
 - Per device, expose every setting the device can **store in its own memory**: lighting effect,
   colour, brightness, speed; button remaps and macros; DPI stages, polling rate (mouse); whatever
   else the captures reveal.
+- Lighting offers exactly the effects and controls each vendor app offers for that device (listed
+  in `docs/protocol/lighting.md`). The effects are built into the firmware, so the page picks and
+  tunes them and adds none of its own. Effect numbers the vendor app does not offer are never
+  sent. *(Decided 2026-12-18.)*
 - A "sync" control that applies one colour/effect to both devices at once (using each
   device's built-in effects, so it keeps working after the page is closed).
 - Save and load named profiles as JSON (download/upload), plus remember the last state in
@@ -34,6 +38,9 @@ settings are usable first.
 - Animations that run in lockstep across both devices, music/screen-reactive lighting.
 - Remaps the device firmware cannot store (OS-level remapping).
 - Supporting other devices. The driver layout should make adding one possible, nothing more.
+- Hosting the page online. ICTUS is a local HTML file the user opens when they want to change
+  lighting or key binds, and closes after (decided 2026-12-19). A hosted site with support for
+  more devices may come later, as a separate decision.
 - Firmware updates.
 
 ## Anti-goals (a failure even if it works)
@@ -52,8 +59,10 @@ settings are usable first.
   - `36AE:FE9C` = **keyboard (MK1300 V2)**, confirmed from the vendor app's own device filter.
     Interface MI_02 is vendor-defined (usage page `0xFF00`, usage `2`).
   - `30FA:1440` = by elimination the **mouse (Orcus)**: interface MI_01 has two vendor-defined
-    collections (COL03, COL04). Whether Chrome can use them is **unverified**: phase 0 checks.
-- **Keyboard: already proven over WebHID.** The installed MK1300 V2 Keyboard Software
+    collections (COL03, COL04). Phase 0 (2026-12-18) showed Chrome can see and open both.
+- **Keyboard: reachable from stock Chrome** (phase 0, 2026-12-18). The vendor app itself runs
+  with Chromium's HID blocklist switched off (`disable-hid-blocklist` in its Electron main
+  file), but phase 0 showed plain Chrome does not need that. The installed MK1300 V2 Keyboard Software
   (`%LOCALAPPDATA%\Programs\MK1300 V2 Keyboard Software`) is an Electron wrapper around a
   static Next.js web app that calls `navigator.hid.requestDevice` with
   `{vendorId: 0x36AE, productId: 0xFE9C, usagePage: 0xFF00, usage: 2}` (it also lists `0xFE12`,
@@ -75,9 +84,14 @@ settings are usable first.
   colour, lighting modes, and macros.
 - Orcus listings disagree on sensor (725 vs 825) and DPI range; the real values come from the
   vendor app's UI and captures, not listings.
-- WebHID needs a secure context. Whether opening `index.html` from disk (`file://`) works is
-  checked in phase 0; fallback is a short-lived local server started only while configuring
-  (e.g. `python -m http.server`). Public hosting (e.g. GitHub Pages) only if the user later asks.
+- WebHID needs a secure context. Phase 0 showed a page opened from disk (`file://`) is one in
+  Helium 159 (a Chromium browser; its user-agent string says "Chrome/159"): the picker, `open()`
+  and every collection behave the same as on `localhost`. So the page is opened straight from
+  disk; no local server is needed.
+- Browser on this PC: Helium 159 (daily browser, used for phase 0) and Edge 159 are installed;
+  Chrome is not. Windows still sends `.html` files to Brave, which is no longer installed, so
+  double-clicking `index.html` is unreliable. ICTUS is opened from a desktop shortcut that starts
+  Helium with `file:///D:/ICTUS/index.html`. Edge is the fallback (WebHID is supported there too).
 
 ## Approaches considered
 
@@ -104,6 +118,22 @@ test happens after phase 1, using one harmless captured command such as a bright
 **Exit:** for each device, either "vendor collection reachable" or "blocked". If a
 device is blocked, stop and come back to the user: the web approach does not work for it.
 
+**Result (2026-12-18, Helium 159 (Chromium), `spike/phase0.html`, same on `file://` and `localhost`):**
+
+| Device | What Chrome exposes | `open()` |
+|---|---|---|
+| Keyboard, interface MI_02 | `0xFF00`/`2`: input and output report, no report ID, 64 bytes each | OK |
+| Keyboard, interface MI_01 | consumer control and wireless-radio buttons only (keyboard, mouse and system-control collections hidden) | OK |
+| Mouse, interface MI_01 | consumer control; `0xFF00`/`1`: input report ID 6 (2 bytes); `0xFF01`/`1`: **feature report ID 7 (7 bytes)** | OK |
+
+Chrome hides the mouse's MI_00 interface and the keyboard collection inside MI_01, as expected.
+Keyboard: **go**. Mouse: vendor collections reachable, and feature report 7 is the only feature
+report Chrome exposes. The mouse is a **go only once a capture shows the vendor app's settings
+use report 7**; a feature report inside the hidden keyboard collection would be out of reach.
+
+**Mouse capture (2026-12-19):** all 868 requests the vendor app sent at startup were feature
+report 7. Mouse: **go**. Details in `docs/protocol/orcus.md`.
+
 ### Phase 1: protocol capture
 
 **Keyboard:** read the vendor app's JavaScript (find the HID send/receive layer, then each
@@ -122,6 +152,15 @@ settings). Keep the raw `.pcapng` files in `captures/` (git-ignored if large).
 Phase 1 decides the final feature list: the page exposes only what the protocol supports.
 For each feature, also test whether it survives **closing the vendor app and replugging the
 device**; a feature that only works while the app is open is app-emulated and out of scope.
+
+**Keyboard lighting result (2026-12-19):** protocol confirmed by capture and then by ICTUS on the
+keyboard itself (`docs/protocol/lighting.md`). ICTUS sets effect, brightness, speed and colour,
+and loads each effect's own saved settings, as the vendor app does. With the vendor app closed,
+the saved lighting survived unplugging the keyboard and restarting the laptop, so no separate
+save command is needed. Two vendor controls behave differently on the keyboard than the app
+suggests, so ICTUS shows them differently: Direction is left out (the keyboard ignores it:
+Stream always runs right, Wave down), and Breathing's brightness is greyed out while a colour
+is chosen (the keyboard ignores it then; it works with the colour off).
 
 ### Phase 2: drivers
 
@@ -160,10 +199,15 @@ verified on both devices, so there is always a way back.
 
 One screen, two device cards side by side (keyboard, mouse), each with a Connect button and
 status. Tabs per device: **Lighting**, **Buttons**, **Performance** (mouse: DPI, polling).
-A **Sync lighting** toggle above both cards. A **Save to device** button per card (nothing is
+A **Sync lighting** toggle above both cards. A **Save** button per device (nothing is
 written until it is pressed), **Profiles** (save/load/export JSON). Clear errors when the browser
 lacks WebHID, the device is unplugged or a write fails. Visual design: mockup in `D:\extra`
 first, shown to the user with screenshots before building it out.
+
+**Keyboard page (2026-12-19):** built from the approved mockup (`D:\extra\ictus-mockup`, brief
+`ICTUS-ui-brief.md`): a drawing of the keyboard lit with the chosen effect (ICTUS's own
+approximation, labelled as such), the controls, and the bytes Save will send. Fonts are local
+(Manrope and JetBrains Mono, SIL Open Font License, in `fonts/`).
 
 ## Left to the builder
 

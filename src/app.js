@@ -1,0 +1,401 @@
+// ICTUS page wiring: connect to the keyboard, show its lighting on the drawing and in the controls,
+// show the bytes Save will send, and save. Pure helpers are exported for tests; the DOM code runs
+// only in a browser.
+(function () {
+  'use strict';
+
+  function supportMessage(nav, isSecure) {
+    if (!nav || !('hid' in nav)) {
+      return 'ICTUS needs a desktop Chromium browser with WebHID, such as Chrome, Edge or Helium.';
+    }
+    if (!isSecure) return 'Open this page from a file or localhost, not a plain http address.';
+    return null;
+  }
+
+  function findCollection(device, match) {
+    return device.collections.find((c) => c.usagePage === match.usagePage && c.usage === match.usage) || null;
+  }
+
+  // The keyboard's read reply sometimes lacks the colour (decodeLight gives null): show the
+  // default colour instead, and report it so the page can say so.
+  function withColour(read, defaults) {
+    if (read.color !== null) return { settings: read, colourRead: true };
+    return { settings: { ...read, colorOn: defaults.colorOn, color: defaults.color }, colourRead: false };
+  }
+
+  // What Connect shows: the keyboard's current effect with its own saved settings. On an effect
+  // ICTUS does not offer (per-key custom lighting), Static's own settings instead, so a Save never
+  // writes one effect with another effect's values.
+  async function connectSettings(kb, link) {
+    let read = await kb.readCurrent(link);
+    const offered = kb.effects.some((e) => e.value === read.effect);
+    if (!offered) read = await kb.readEffect(link, kb.defaults.effect);
+    return { ...withColour(read, kb.defaults), offered };
+  }
+
+  // Which setting groups the chosen effect uses, and the note shown in place of one it does not.
+  function controlState(kb, settings) {
+    const e = kb.effects.find((x) => x.value === settings.effect);
+    const ignored = kb.brightnessIgnored(settings);
+    let brightnessNote = '';
+    if (!e.brightness) brightnessNote = `${e.name} has no brightness setting.`;
+    else if (ignored) brightnessNote = 'With a colour chosen, Breathing ignores brightness. Turn off Use this colour to change it.';
+    let speedNote = '';
+    if (!e.speed) speedNote = `${e.name} has no speed setting.`;
+    else if (e.maxSpeed < 4) speedNote = `Speed ${e.maxSpeed + 1} turns ${e.name}'s lights off, in the Ant Esports app too, so ICTUS does not offer it.`;
+    return {
+      brightness: { on: e.brightness && !ignored, note: brightnessNote },
+      speed: { on: e.speed, note: speedNote },
+      colour: { on: e.color, note: e.color ? '' : `${e.name} has no colour setting.` },
+    };
+  }
+
+  // A saved speed that leaves the keys dark (Rain at 4) is shown as the top speed that lights
+  // them, so a Save fixes it; the note says so.
+  function fitSpeed(kb, settings) {
+    const e = kb.effects.find((x) => x.value === settings.effect);
+    if (!e || settings.speed <= e.maxSpeed) return { settings, note: '' };
+    return {
+      settings: { ...settings, speed: e.maxSpeed },
+      note: `${e.name} is saved at speed ${settings.speed}, which turns its lights off, so this shows speed ${e.maxSpeed}. Save to fix it.`,
+    };
+  }
+
+  // True when Save would send something other than what the keyboard holds. `held` is null when
+  // the keyboard is on an effect ICTUS cannot show, so anything shown is a change.
+  function isDirty(kb, held, shown) {
+    if (!shown) return false;
+    if (!held) return true;
+    const a = kb.encodeLight(held);
+    const b = kb.encodeLight(shown);
+    return a.some((byte, i) => byte !== b[i]);
+  }
+
+  // The vendor app's preset swatches (docs/protocol/lighting.md), without its duplicate.
+  const PRESETS = ['#F44E3B', '#00FE2F', '#1481FE', '#080CFE', '#FE00E9', '#FE2408'];
+  const PRESET_NAMES = ['Red-orange', 'Green', 'Sky blue', 'Blue', 'Magenta', 'Red'];
+  const BYTE_LABELS = { 0: 'Prefix', 1: 'Command', 2: 'Length', 5: 'Type', 7: 'Effect', 8: 'Brightness', 9: 'Speed', 10: 'Direction', 11: 'Colour', 12: 'Colour index', 13: 'Hue', 14: 'Saturation', 15: 'Value' };
+  const NOT_REPORTED = ' The keyboard did not report its colour, so the colour shown is ICTUS\'s default. Check it before you save.';
+
+  function init() {
+    const ICTUS = globalThis.ICTUS;
+    const kb = ICTUS.drivers.mk1300v2;
+    const { HidLink } = ICTUS.hid;
+    const $ = (id) => document.getElementById(id);
+    const hex2 = (b) => b.toString(16).toUpperCase().padStart(2, '0');
+    const effectOf = (value) => kb.effects.find((e) => e.value === value);
+    const sameColour = (a, b) => kb.hexToHsvBytes(a).every((x, i) => x === kb.hexToHsvBytes(b)[i]);
+
+    let device = null;
+    let link = null;
+    let held = null; // what the keyboard holds: read on Connect, then each confirmed save
+    let shown = null; // what the page shows and Save would send
+    let lastBytes = null;
+    let generation = 0; // bumped by Connect, an effect pick, Discard and a disconnect: older replies are dropped
+    let busy = 0; // reads and saves in flight; Save and Discard wait for them
+    const preview = new ICTUS.Preview($('kb'), ICTUS.layouts.mk1300v2);
+
+    function setStatus(state, text) {
+      document.querySelector('.status').dataset.state = state;
+      $('status-text').textContent = text;
+    }
+
+    // Every change to what the page shows goes through here, so a speed that leaves the keys
+    // dark is never shown; returns fitSpeed's note ('' when nothing was changed).
+    function show(settings) {
+      const fit = fitSpeed(kb, settings);
+      shown = fit.settings;
+      return fit.note;
+    }
+
+    function settledStatus() {
+      if (isDirty(kb, held, shown)) setStatus('dirty', 'Unsaved changes. The keyboard still shows its old lighting.');
+      else setStatus('idle', 'Showing the lighting the keyboard has now.');
+    }
+
+    // ------------------------------------------------------------ building the controls
+    function radio(name, value, inner, cls) {
+      const label = document.createElement('label');
+      label.className = cls;
+      label.innerHTML = `<input type="radio" name="${name}" value="${value}">${inner}`;
+      return label;
+    }
+
+    function build() {
+      for (const e of kb.effects) {
+        $('effects').appendChild(radio('effect', e.value, `<span class="opt__n">${hex2(e.value)}</span><span class="opt__name">${e.name}</span>`, 'opt'));
+      }
+      for (const name of ['brightness', 'speed']) {
+        for (let v = 0; v <= 4; v++) $(name).appendChild(radio(name, v, `<span>${v}</span>`, 'cell'));
+      }
+      PRESETS.forEach((hex, i) => {
+        $('swatches').appendChild(radio('preset', hex, `<span class="sw" style="--c:${hex}"></span><span class="sr">${PRESET_NAMES[i]} ${hex}</span>`, 'swatch'));
+      });
+      for (let i = 0; i < 64; i++) {
+        const li = document.createElement('li');
+        li.className = 'byte' + (BYTE_LABELS[i] ? ' byte--named' : '');
+        li.innerHTML = `<code>00</code>${BYTE_LABELS[i] ? `<span>${BYTE_LABELS[i]}</span>` : ''}`;
+        $('bytes-grid').appendChild(li);
+      }
+    }
+
+    // ------------------------------------------------------------ showing the settings
+    function check(name, value) {
+      for (const input of document.querySelectorAll(`input[name="${name}"]`)) input.checked = input.value === String(value);
+    }
+
+    function updateButtons() {
+      const changed = isDirty(kb, held, shown);
+      $('save').disabled = !link || busy > 0 || !changed;
+      $('discard').disabled = !held || busy > 0 || !changed;
+    }
+
+    function render() {
+      const e = effectOf(shown.effect);
+      const controls = controlState(kb, shown);
+      check('effect', shown.effect);
+      check('brightness', shown.brightness);
+      check('speed', shown.speed);
+      for (const name of ['brightness', 'speed']) {
+        [...$(name).children].forEach((cell, v) => {
+          cell.classList.toggle('is-fill', v <= shown[name]);
+          if (name === 'speed') cell.firstChild.disabled = v > e.maxSpeed;
+        });
+        $(`v-${name}`).textContent = controls[name].on ? `${shown[name]} of 4` : '';
+      }
+      for (const [name, { on, note }] of Object.entries(controls)) {
+        $(`g-${name}`).disabled = !on;
+        $(`g-${name}`).classList.toggle('is-off', !on);
+        $(`n-${name}`).textContent = note;
+      }
+
+      $('color-on').checked = shown.colorOn;
+      $('colour-body').classList.toggle('is-muted', !shown.colorOn);
+      const preset = PRESETS.find((p) => sameColour(p, shown.color));
+      check('preset', preset || 'none');
+      $('custom').value = shown.color.toLowerCase();
+      $('custom').closest('.custom').classList.toggle('is-on', !preset);
+      $('v-colour').textContent = e.color ? (shown.colorOn ? shown.color.toUpperCase() : 'Off') : '';
+
+      renderBytes();
+      const colourText = e.color ? (shown.colorOn ? ` in ${shown.color.toUpperCase()}` : ', colour off') : '';
+      $('kb').setAttribute('aria-label', `Preview of ${e.name}${colourText}${controls.brightness.on ? `, brightness ${shown.brightness} of 4` : ''}${e.speed ? `, speed ${shown.speed} of 4` : ''}.`);
+      preview.setSettings(shown);
+      updateButtons();
+    }
+
+    function renderBytes() {
+      const bytes = kb.encodeLight(shown);
+      $('bytes-inline').textContent = Array.from(bytes.subarray(0, 16), hex2).join(' ');
+      [...$('bytes-grid').children].forEach((li, i) => {
+        li.firstChild.textContent = hex2(bytes[i]);
+        if (lastBytes && lastBytes[i] !== bytes[i]) {
+          li.classList.remove('is-changed');
+          void li.offsetWidth; // restart the highlight
+          li.classList.add('is-changed');
+        }
+      });
+      lastBytes = bytes;
+    }
+
+    function setConnected(on) {
+      document.querySelector('.conn').dataset.state = on ? 'ok' : 'idle';
+      $('conn-text').textContent = on ? 'MK1300 V2 connected' : 'Not connected';
+      document.body.classList.toggle('is-connected', on);
+      $('fields').disabled = !on;
+      $('pause').disabled = !on;
+      $('connect').disabled = on;
+    }
+
+    // ------------------------------------------------------------ talking to the keyboard
+    async function connect() {
+      $('connect').disabled = true;
+      setStatus('busy', 'Connecting…');
+      let devices;
+      try {
+        devices = await navigator.hid.requestDevice({ filters: [kb.match] });
+      } catch (error) {
+        $('connect').disabled = false;
+        setStatus('err', `Could not open the browser's device list: ${error.message}`);
+        return;
+      }
+      const chosen = devices.find((d) => findCollection(d, kb.match));
+      if (!chosen) {
+        $('connect').disabled = false;
+        setStatus('idle', devices.length === 0 ? 'No keyboard chosen.' : 'That is not the keyboard\'s settings interface. In the list, pick “Gaming Keyboard”.');
+        return;
+      }
+      const next = new HidLink(chosen, { rules: kb.rules, isUnsolicited: kb.isUnsolicited });
+      try {
+        await next.open();
+      } catch (error) {
+        $('connect').disabled = false;
+        setStatus('err', `Could not open the keyboard: ${error.message}`);
+        return;
+      }
+      device = chosen;
+      link = next;
+      const mine = ++generation;
+      setConnected(true);
+      $('fields').disabled = true; // until the keyboard's lighting is read
+      setStatus('busy', 'Reading the keyboard…');
+      busy++;
+      let state = 'idle';
+      let message;
+      try {
+        const { settings, colourRead, offered } = await connectSettings(kb, link);
+        if (mine !== generation) return;
+        held = offered ? { ...settings } : null;
+        const speedNote = show({ ...settings });
+        const note = colourRead ? '' : NOT_REPORTED;
+        if (offered && speedNote) {
+          state = 'dirty';
+          message = `${speedNote}${note}`;
+        } else if (offered) {
+          message = `Showing the lighting the keyboard has now.${note}`;
+        } else {
+          state = 'dirty';
+          message = `The keyboard is on an effect ICTUS does not offer (such as per-key custom lighting), so this shows ${effectOf(shown.effect).name}'s saved settings. Saving switches the keyboard to it.${note}`;
+        }
+      } catch (error) {
+        if (mine !== generation) return;
+        held = null;
+        show({ ...kb.defaults });
+        state = 'err';
+        message = `Could not read the keyboard (${error.message}). Showing ICTUS's defaults.`;
+      } finally {
+        busy--;
+      }
+      $('fields').disabled = false;
+      preview.setSettings(shown, { fade: true });
+      render();
+      setStatus(state, message);
+    }
+
+    // The keyboard keeps settings per effect, as the vendor app shows: load the picked effect's own.
+    async function pickEffect(value) {
+      const e = effectOf(value);
+      const mine = ++generation;
+      show({ ...shown, effect: value });
+      busy++;
+      render();
+      setStatus('busy', `Reading ${e.name}'s saved settings…`);
+      let result = null;
+      let failure = null;
+      try {
+        result = withColour(await kb.readEffect(link, value), kb.defaults);
+      } catch (error) {
+        failure = error;
+      }
+      busy--;
+      if (mine !== generation) { updateButtons(); return; }
+      if (failure) {
+        render();
+        setStatus('err', `Could not read ${e.name}'s saved settings (${failure.message}). The other settings shown are from before.`);
+        return;
+      }
+      const speedNote = show(result.settings);
+      const colourNote = result.colourRead ? '' : NOT_REPORTED;
+      render();
+      if (!isDirty(kb, held, shown)) setStatus('idle', 'Showing the lighting the keyboard has now.');
+      else if (speedNote) setStatus('dirty', `${speedNote}${colourNote}`);
+      else setStatus('dirty', `Showing ${e.name}'s saved settings. The keyboard keeps its old lighting until you save.${colourNote}`);
+    }
+
+    async function save(event) {
+      event.preventDefault();
+      if (!link || busy > 0 || !isDirty(kb, held, shown)) return;
+      const sending = { ...shown };
+      busy++;
+      $('fields').disabled = true; // no edits while the keyboard is being written
+      updateButtons();
+      setStatus('busy', 'Saving…');
+      try {
+        const reply = await kb.apply(link, sending);
+        held = sending;
+        $('reply').textContent = Array.from(reply.subarray(0, 16), hex2).join(' ');
+        setStatus('ok', 'Saved. The keyboard confirmed it.');
+        preview.sweep();
+      } catch (error) {
+        setStatus('err', link ? `Not saved: ${error.message}` : 'Keyboard disconnected. The last change was not saved.');
+      } finally {
+        busy--;
+        $('fields').disabled = !link;
+        updateButtons();
+      }
+    }
+
+    function discard() {
+      if (!held || busy > 0) return;
+      generation++;
+      const speedNote = show({ ...held });
+      render();
+      if (speedNote) setStatus('dirty', speedNote);
+      else settledStatus();
+    }
+
+    function disconnected() {
+      generation++;
+      device = null;
+      link = null;
+      held = null;
+      shown = null;
+      setConnected(false);
+      updateButtons();
+      preview.setSettings(null);
+      $('kb').setAttribute('aria-label', 'Drawing of the MK1300 V2. Not connected.');
+      setStatus('err', 'Keyboard disconnected. Plug it back in and connect again.');
+    }
+
+    // ------------------------------------------------------------ events
+    build();
+    $('connect').addEventListener('click', connect);
+    $('form').addEventListener('submit', save);
+    $('discard').addEventListener('click', discard);
+    $('form').addEventListener('change', (event) => {
+      const t = event.target;
+      if (!shown) return;
+      if (t.name === 'effect') { pickEffect(Number(t.value)); return; }
+      if (t.name === 'brightness' || t.name === 'speed') shown = { ...shown, [t.name]: Number(t.value) };
+      else if (t.id === 'color-on') shown = { ...shown, colorOn: t.checked };
+      else if (t.name === 'preset') shown = { ...shown, color: t.value, colorOn: true };
+      else if (t.id === 'custom') shown = { ...shown, color: t.value.toUpperCase(), colorOn: true };
+      else return;
+      render();
+      if (busy === 0) settledStatus();
+    });
+    $('custom').addEventListener('input', (event) => {
+      if (!shown) return;
+      shown = { ...shown, color: event.target.value.toUpperCase(), colorOn: true };
+      render();
+      if (busy === 0) settledStatus();
+    });
+    $('pause').addEventListener('click', () => {
+      const paused = $('pause').getAttribute('aria-pressed') !== 'true';
+      $('pause').setAttribute('aria-pressed', String(paused));
+      $('pause').textContent = paused ? 'Play preview' : 'Pause preview';
+      preview.setPaused(paused);
+    });
+    // Keys pressed on the real keyboard answer on the drawing. Only the key's position is used.
+    window.addEventListener('keydown', (event) => {
+      if (!event.repeat) preview.press(event.code);
+    });
+
+    const problem = supportMessage(navigator, window.isSecureContext);
+    if (problem) {
+      $('connect').hidden = true;
+      $('connect-lead').textContent = problem;
+      $('connect-hint').textContent = 'hid' in navigator ? '' : 'Firefox and Safari do not have WebHID.';
+      setStatus('err', 'Not available in this browser.');
+      return;
+    }
+    navigator.hid.addEventListener('disconnect', (event) => {
+      if (event.device === device) disconnected();
+    });
+  }
+
+  const api = { supportMessage, findCollection, withColour, connectSettings, controlState, fitSpeed, isDirty };
+  (globalThis.ICTUS = globalThis.ICTUS || {}).app = api;
+  if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', init);
+  if (typeof module !== 'undefined') module.exports = api;
+})();
