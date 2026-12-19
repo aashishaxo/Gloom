@@ -73,7 +73,9 @@ Packet layout, first read from the app code, then **confirmed by capture on 2026
   shows its default colour with a note. Why the keyboard does this is not known yet.
   The retest the same day gave the same 10-field layout on both reads, each after an ICTUS write
   with the colour flag on: `FF`, then the written H S V at bytes 12–14 (3 of 3 reads). A read
-  after a write with the colour flag off has not been recorded yet.
+  after a write with the colour flag off has not been recorded yet. **So on Connect ICTUS uses
+  `0A` only for the effect number, then reads that effect's record with `16`** (the read below),
+  which the user saw return colours saved from ICTUS correctly (2026-12-19, not recorded).
 - Byte 11 of a `0A` reply is not always the stored colour flag: at app start it read `01` for
   Spin, while the `16` read of Spin a few seconds later gave `00`.
 - `<b12>`: the app's code calls it `singleColorIndex` and its own writes (`setLightConfig`)

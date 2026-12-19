@@ -134,6 +134,31 @@ test('readEffect rejects a reply about another effect', async () => {
   await assert.rejects(kb.readEffect(link, 2), /reply/i);
 });
 
+// After a write, 0A moves its colour bytes (seen 2026-12-19); the effect's own record (16) does not.
+test('readCurrent names the effect with 0A, then reads that effect\'s own record', async () => {
+  const fake = new FakeDevice();
+  const replies = {
+    0x0A: 'aa0a0a00000100020000' + '00ff59ff3d00',
+    0x16: 'aa160b00000100020000' + '000100' + '59ff3d',
+  };
+  fake.onSend = (report) => fake.reply(Array.from(fromHex(replies[report.data[1]].padEnd(128, '0'))));
+  const link = new HidLink(fake, { rules: kb.rules, isUnsolicited: kb.isUnsolicited });
+  await link.open();
+  assert.deepEqual(await kb.readCurrent(link),
+    { effect: 2, brightness: 0, speed: 0, direction: 0, colorOn: true, color: kb.hsvBytesToHex(0x59, 0xFF, 0x3D) });
+  assert.deepEqual(fake.sent.map((r) => bytes(r.data, 0, 8)),
+    [[0x06, 0x0A, 0, 0, 0, 0, 0, 0], [0x06, 0x16, 0x00, 0x00, 0x00, 0x01, 0x00, 0x02]]);
+});
+
+test('readCurrent stops after 0A when the keyboard is on an effect ICTUS does not offer', async () => {
+  const fake = new FakeDevice();
+  fake.onSend = () => fake.reply(Array.from(fromHex('aa0a0b0000010010040203010800ff3c'.padEnd(128, '0'))));
+  const link = new HidLink(fake, { rules: kb.rules, isUnsolicited: kb.isUnsolicited });
+  await link.open();
+  assert.equal((await kb.readCurrent(link)).effect, 16);
+  assert.equal(fake.sent.length, 1);
+});
+
 test('brightnessIgnored only for Breathing with its colour on', () => {
   assert.equal(kb.brightnessIgnored({ effect: 2, colorOn: true }), true);
   assert.equal(kb.brightnessIgnored({ effect: 2, colorOn: false }), false);

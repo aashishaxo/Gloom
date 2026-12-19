@@ -129,7 +129,7 @@
       setConnected(true);
 
       try {
-        const { settings: current, colourRead } = withColour(await kb.read(link), kb.defaults);
+        const { settings: current, colourRead } = withColour(await kb.readCurrent(link), kb.defaults);
         if (kb.effects.some((e) => e.value === current.effect)) {
           fill(current);
           say(colourRead

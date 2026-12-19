@@ -160,6 +160,14 @@
     return decodeLight(reply);
   }
 
+  // What the keyboard shows now. 0A names the effect, but after a write its colour bytes can move
+  // (seen 2026-12-19), so the settings come from that effect's own record, as after an effect pick.
+  async function readCurrent(link) {
+    const now = await read(link);
+    if (!effects.some((e) => e.value === now.effect)) return now;
+    return readEffect(link, now.effect);
+  }
+
   async function apply(link, settings) {
     const reply = await link.request({ kind: 'output', reportId: 0, data: encodeLight(settings) });
     return expectReply(reply, CMD_WRITE_LIGHT);
@@ -168,7 +176,7 @@
   const api = {
     match, effects, defaults, rules,
     hexToHsvBytes, hsvBytesToHex, encodeLight, encodeReadLight, encodeReadEffect, decodeLight, isUnsolicited,
-    brightnessIgnored, read, readEffect, apply,
+    brightnessIgnored, read, readEffect, readCurrent, apply,
   };
   const ns = (globalThis.ICTUS = globalThis.ICTUS || {});
   (ns.drivers = ns.drivers || {}).mk1300v2 = api;
