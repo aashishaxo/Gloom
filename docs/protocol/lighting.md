@@ -34,10 +34,15 @@ English names from the app's English language table.
 | 16 | custom | Custom lighting (per key) | | | palette only | |
 
 - **Brightness:** slider 0–4. **Speed:** slider 0–4. App default brightness 3, speed 1.
-- **Breathing ignores brightness** (tested 2026-12-19): ICTUS sent brightness `00` and `04` in
-  turn on Breathing and the keyboard confirmed each, but the light did not change, while Static
-  went dark at `00`. The vendor app's brightness slider sends the same `0B` packet (its handler
-  only calls `setLightConfig`). Colour changes on Breathing do show. Other effects not checked.
+- **Breathing ignores brightness while its colour flag is on** (tested 2026-12-19): with Colour
+  ticked, ICTUS sent brightness `00` and `04` in turn and the keyboard confirmed each, but the
+  light did not change; Static with Colour ticked went dark at `00`. With Colour unticked,
+  Breathing dims with brightness as expected (seen on the keyboard, not recorded). The vendor
+  app's brightness slider sends the same `0B` packet (its handler only calls `setLightConfig`).
+  Whether the colour's own V byte dims single-colour Breathing has not been checked.
+- **Colour flag on effects without a colour setting** (Spin, Spectrum, Bloom, Meteor): the
+  keyboard honours it and draws the effect in that one colour (Meteor seen in purple on
+  2026-12-19). The vendor app never sends it for those effects; ICTUS no longer does either.
 - **Colour:** full colour picker, sent as HSV with each channel scaled to 0–255. A "Color"
   checkbox sets the colour flag (byte 11) on or off; what "off" looks like on each effect
   (probably the built-in rainbow) is still to be seen on the keyboard.
