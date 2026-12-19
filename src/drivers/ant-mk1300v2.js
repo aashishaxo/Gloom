@@ -6,10 +6,11 @@
 
   const match = { vendorId: 0x36AE, productId: 0xFE9C, usagePage: 0xFF00, usage: 0x0002 };
 
-  // The vendor app's effects, in its order (value = the byte the keyboard takes).
+  // The vendor app's effects, in its order (value = the byte the keyboard takes), under its English
+  // names with the typos fixed (ColorLoop, UDWawe, Soduko), so people who know the app find them.
   const COLOR = new Set([1, 2, 5, 7, 8, 9, 11, 12, 13, 14, 15]);
-  const NAMES = ['Off', 'Static', 'Breathing', 'Spin', 'Spectrum', 'Stream', 'Bloom', 'Wave', 'Cross',
-    'Rain', 'Meteor', 'Ripple', 'Ripple (stay lit)', 'Light on press', 'Grid', 'Tide'];
+  const NAMES = ['Off', 'Static', 'Breath', 'Spin', 'Colour loop', 'Stream', 'Bloom', 'Up-down wave', 'Cross',
+    'Rain', 'Meteor', 'TrigSpread', 'TrigSpreadReverse', 'TrigSingle', 'Sudoku', 'Tide'];
   const effects = NAMES.map((name, value) => ({
     value,
     name,
@@ -92,7 +93,7 @@
     return data;
   }
 
-  // Seen on the keyboard 2026-12-19: Breathing with its colour flag on ignores brightness.
+  // Seen on the keyboard 2026-12-19: Breath with its colour flag on ignores brightness.
   function brightnessIgnored(settings) {
     return settings.effect === 2 && settings.colorOn === true;
   }

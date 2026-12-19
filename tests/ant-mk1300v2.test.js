@@ -82,6 +82,13 @@ test('no effect offers a direction setting', () => {
   assert.equal('direction' in kb.defaults, false);
 });
 
+// The Ant Esports app's English names (its language table, keys 2001-2029), with its typos
+// fixed (ColorLoop, UDWawe, Soduko), so people who know the app find each effect.
+test('effects carry the Ant Esports app\'s names', () => {
+  assert.deepEqual(kb.effects.map((e) => e.name), ['Off', 'Static', 'Breath', 'Spin', 'Colour loop', 'Stream',
+    'Bloom', 'Up-down wave', 'Cross', 'Rain', 'Meteor', 'TrigSpread', 'TrigSpreadReverse', 'TrigSingle', 'Sudoku', 'Tide']);
+});
+
 // Seen 2026-12-19, in ICTUS and in the vendor app: Rain at speed 4 leaves every key dark.
 test('only Rain stops below speed 4', () => {
   for (const effect of kb.effects) assert.equal(effect.maxSpeed, effect.name === 'Rain' ? 3 : 4, effect.name);
@@ -169,7 +176,7 @@ test('readCurrent stops after 0A when the keyboard is on an effect ICTUS does no
   assert.equal(fake.sent.length, 1);
 });
 
-test('brightnessIgnored only for Breathing with its colour on', () => {
+test('brightnessIgnored only for Breath with its colour on', () => {
   assert.equal(kb.brightnessIgnored({ effect: 2, colorOn: true }), true);
   assert.equal(kb.brightnessIgnored({ effect: 2, colorOn: false }), false);
   assert.equal(kb.brightnessIgnored({ effect: 1, colorOn: true }), false);

@@ -190,12 +190,13 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 
 .effects { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .opt {
-  display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; border-radius: var(--r-sm);
-  background: var(--tint); font: 500 14px/1.2 var(--font-text); white-space: nowrap;
+  display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 12px; border-radius: var(--r-sm);
+  background: var(--tint); font: 500 14px/1.2 var(--font-text);
   transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
 }
-.opt__n { font: 400 13px/1 var(--font-mono); color: var(--muted); transition: color var(--dur) var(--ease); }
-.opt__name { overflow: hidden; text-overflow: ellipsis; }
+.opt__n { flex: none; font: 400 13px/1 var(--font-mono); color: var(--muted); transition: color var(--dur) var(--ease); }
+/* a long app name (TrigSpreadReverse) wraps to a second line instead of being cut off */
+.opt__name { min-width: 0; }
 .opt:has(> input:checked) { background: var(--ink); color: var(--bg); }
 .opt:has(> input:checked) .opt__n { color: color-mix(in oklab, var(--bg) 72%, var(--ink)); }
 
