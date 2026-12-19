@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { supportMessage, findCollection, withColour, connectSettings, controlState, isDirty } = require('../src/app.js');
+const { supportMessage, findCollection, withColour, connectSettings, controlState, fitSpeed, isDirty } = require('../src/app.js');
 const { HidLink } = require('../src/hid.js');
 const kb = require('../src/drivers/ant-mk1300v2.js');
 const { FakeDevice } = require('./fake-device.js');
@@ -103,6 +103,25 @@ test('controlState greys out Breathing brightness only while its colour is on', 
   assert.deepEqual(controlState(kb, at(2, { colorOn: true })).brightness,
     { on: false, note: 'With a colour chosen, Breathing ignores brightness. Turn off Use this colour to change it.' });
   assert.deepEqual(controlState(kb, at(2, { colorOn: false })).brightness, { on: true, note: '' });
+});
+
+test('controlState says why Rain has no speed 4', () => {
+  assert.deepEqual(controlState(kb, at(9)).speed,
+    { on: true, note: 'Speed 4 turns Rain\'s lights off, in the Ant Esports app too, so ICTUS does not offer it.' });
+  assert.deepEqual(controlState(kb, at(10)).speed, { on: true, note: '' });
+});
+
+test('fitSpeed shows a Rain saved at speed 4 at speed 3, and says so', () => {
+  assert.deepEqual(fitSpeed(kb, at(9, { speed: 4 })), {
+    settings: at(9, { speed: 3 }),
+    note: 'Rain is saved at speed 4, which turns its lights off, so this shows speed 3. Save to fix it.',
+  });
+});
+
+test('fitSpeed leaves speeds that light the keys alone', () => {
+  assert.deepEqual(fitSpeed(kb, at(9, { speed: 3 })), { settings: at(9, { speed: 3 }), note: '' });
+  assert.deepEqual(fitSpeed(kb, at(10, { speed: 4 })), { settings: at(10, { speed: 4 }), note: '' });
+  assert.deepEqual(fitSpeed(kb, at(16, { speed: 4 })), { settings: at(16, { speed: 4 }), note: '' });
 });
 
 test('isDirty compares the bytes Save would send with what the keyboard holds', () => {

@@ -82,6 +82,11 @@ test('no effect offers a direction setting', () => {
   assert.equal('direction' in kb.defaults, false);
 });
 
+// Seen 2026-12-19, in ICTUS and in the vendor app: Rain at speed 4 leaves every key dark.
+test('only Rain stops below speed 4', () => {
+  for (const effect of kb.effects) assert.equal(effect.maxSpeed, effect.name === 'Rain' ? 3 : 4, effect.name);
+});
+
 test('encodeLight rejects', () => {
   assert.throws(() => kb.encodeLight({ ...kb.defaults, effect: 16 }), RangeError);
   assert.throws(() => kb.encodeLight({ ...kb.defaults, effect: 99 }), RangeError);

@@ -208,6 +208,8 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 }
 .cell.is-fill { background: color-mix(in oklab, var(--ink) 62%, var(--bg)); color: var(--bg); }
 .cell:has(> input:checked) { background: var(--ink); color: var(--bg); }
+/* a step the keyboard cannot show (Rain at speed 4): drawn like the note that explains it */
+.cell:has(> input:disabled) { background: transparent; outline: 1px dashed var(--line-strong); outline-offset: -1px; cursor: not-allowed; }
 
   height: 36px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r-sm);
   background: var(--tint); font: 500 14px/1 var(--font-text);
@@ -216,7 +218,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .arrow { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 @media (hover: hover) and (pointer: fine) {
-  .panel__all:enabled :is(.opt, .cell:not(.is-fill)):not(:has(> input:checked)):hover { background: var(--tint-2); }
+  .panel__all:enabled :is(.opt, .cell:not(.is-fill)):not(:has(> input:checked, > input:disabled)):hover { background: var(--tint-2); }
 }
 
 .colour { display: grid; gap: 12px; transition: opacity var(--dur) var(--ease); }

@@ -40,10 +40,24 @@
     let brightnessNote = '';
     if (!e.brightness) brightnessNote = `${e.name} has no brightness setting.`;
     else if (ignored) brightnessNote = 'With a colour chosen, Breathing ignores brightness. Turn off Use this colour to change it.';
+    let speedNote = '';
+    if (!e.speed) speedNote = `${e.name} has no speed setting.`;
+    else if (e.maxSpeed < 4) speedNote = `Speed ${e.maxSpeed + 1} turns ${e.name}'s lights off, in the Ant Esports app too, so ICTUS does not offer it.`;
     return {
       brightness: { on: e.brightness && !ignored, note: brightnessNote },
-      speed: { on: e.speed, note: e.speed ? '' : `${e.name} has no speed setting.` },
+      speed: { on: e.speed, note: speedNote },
       colour: { on: e.color, note: e.color ? '' : `${e.name} has no colour setting.` },
+    };
+  }
+
+  // A saved speed that leaves the keys dark (Rain at 4) is shown as the top speed that lights
+  // them, so a Save fixes it; the note says so.
+  function fitSpeed(kb, settings) {
+    const e = kb.effects.find((x) => x.value === settings.effect);
+    if (!e || settings.speed <= e.maxSpeed) return { settings, note: '' };
+    return {
+      settings: { ...settings, speed: e.maxSpeed },
+      note: `${e.name} is saved at speed ${settings.speed}, which turns its lights off, so this shows speed ${e.maxSpeed}. Save to fix it.`,
     };
   }
 
@@ -84,6 +98,14 @@
     function setStatus(state, text) {
       document.querySelector('.status').dataset.state = state;
       $('status-text').textContent = text;
+    }
+
+    // Every change to what the page shows goes through here, so a speed that leaves the keys
+    // dark is never shown; returns fitSpeed's note ('' when nothing was changed).
+    function show(settings) {
+      const fit = fitSpeed(kb, settings);
+      shown = fit.settings;
+      return fit.note;
     }
 
     function settledStatus() {
@@ -135,7 +157,10 @@
       check('brightness', shown.brightness);
       check('speed', shown.speed);
       for (const name of ['brightness', 'speed']) {
-        [...$(name).children].forEach((cell, v) => cell.classList.toggle('is-fill', v <= shown[name]));
+        [...$(name).children].forEach((cell, v) => {
+          cell.classList.toggle('is-fill', v <= shown[name]);
+          if (name === 'speed') cell.firstChild.disabled = v > e.maxSpeed;
+        });
         $(`v-${name}`).textContent = controls[name].on ? `${shown[name]} of 4` : '';
       }
       for (const [name, { on, note }] of Object.entries(controls)) {
@@ -221,9 +246,12 @@
         const { settings, colourRead, offered } = await connectSettings(kb, link);
         if (mine !== generation) return;
         held = offered ? { ...settings } : null;
-        shown = { ...settings };
+        const speedNote = show({ ...settings });
         const note = colourRead ? '' : NOT_REPORTED;
-        if (offered) {
+        if (offered && speedNote) {
+          state = 'dirty';
+          message = `${speedNote}${note}`;
+        } else if (offered) {
           message = `Showing the lighting the keyboard has now.${note}`;
         } else {
           state = 'dirty';
@@ -232,7 +260,7 @@
       } catch (error) {
         if (mine !== generation) return;
         held = null;
-        shown = { ...kb.defaults };
+        show({ ...kb.defaults });
         state = 'err';
         message = `Could not read the keyboard (${error.message}). Showing ICTUS's defaults.`;
       } finally {
@@ -248,7 +276,7 @@
     async function pickEffect(value) {
       const e = effectOf(value);
       const mine = ++generation;
-      shown = { ...shown, effect: value };
+      show({ ...shown, effect: value });
       busy++;
       render();
       setStatus('busy', `Reading ${e.name}'s saved settings…`);
@@ -266,10 +294,12 @@
         setStatus('err', `Could not read ${e.name}'s saved settings (${failure.message}). The other settings shown are from before.`);
         return;
       }
-      shown = result.settings;
+      const speedNote = show(result.settings);
+      const colourNote = result.colourRead ? '' : NOT_REPORTED;
       render();
       if (!isDirty(kb, held, shown)) setStatus('idle', 'Showing the lighting the keyboard has now.');
-      else setStatus('dirty', `Showing ${e.name}'s saved settings. The keyboard keeps its old lighting until you save.${result.colourRead ? '' : NOT_REPORTED}`);
+      else if (speedNote) setStatus('dirty', `${speedNote}${colourNote}`);
+      else setStatus('dirty', `Showing ${e.name}'s saved settings. The keyboard keeps its old lighting until you save.${colourNote}`);
     }
 
     async function save(event) {
@@ -298,9 +328,10 @@
     function discard() {
       if (!held || busy > 0) return;
       generation++;
-      shown = { ...held };
+      const speedNote = show({ ...held });
       render();
-      settledStatus();
+      if (speedNote) setStatus('dirty', speedNote);
+      else settledStatus();
     }
 
     function disconnected() {
@@ -363,7 +394,7 @@
     });
   }
 
-  const api = { supportMessage, findCollection, withColour, connectSettings, controlState, isDirty };
+  const api = { supportMessage, findCollection, withColour, connectSettings, controlState, fitSpeed, isDirty };
   (globalThis.ICTUS = globalThis.ICTUS || {}).app = api;
   if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', init);
   if (typeof module !== 'undefined') module.exports = api;

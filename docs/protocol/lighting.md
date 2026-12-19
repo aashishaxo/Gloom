@@ -40,6 +40,10 @@ English names from the app's English language table.
   Breathing dims with brightness as expected (seen on the keyboard, not recorded). The vendor
   app's brightness slider sends the same `0B` packet (its handler only calls `setLightConfig`).
   Whether the colour's own V byte dims single-colour Breathing has not been checked.
+- **Rain at speed 4 leaves every key dark** (seen 2026-12-19 by the user, from ICTUS and from
+  the vendor app alike; speeds 0–3 work). ICTUS greys out speed 4 on Rain, and shows a Rain
+  record saved at 4 as speed 3 so a Save fixes it. Not captured; the packet is the ordinary
+  `0B` write with speed `04`.
 - **Colour flag on effects without a colour setting** (Spin, Spectrum, Bloom, Meteor): the
   keyboard honours it and draws the effect in that one colour (Meteor seen in purple on
   2026-12-19). The vendor app never sends it for those effects; ICTUS no longer does either.

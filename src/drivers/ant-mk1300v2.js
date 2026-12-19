@@ -16,6 +16,8 @@
     brightness: value !== 0,
     speed: value !== 0 && value !== 1,
     color: COLOR.has(value),
+    // Rain at speed 4 leaves every key dark, in the vendor app too (seen 2026-12-19).
+    maxSpeed: value === 9 ? 3 : 4,
   }));
 
   const defaults = { effect: 1, brightness: 3, speed: 1, colorOn: true, color: '#F44E3B' };
