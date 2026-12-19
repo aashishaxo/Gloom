@@ -69,12 +69,17 @@ test('encodeLight clamps', () => {
   assert.equal(data[10], 1);
 });
 
-test('encodeLight sends direction 1 for effects without a direction, like the vendor app', () => {
-  for (const effect of kb.effects.filter((e) => !e.direction)) {
+// The vendor app's Stream and Wave arrows send 0 or 1, but the keyboard ignores the byte (seen
+// 2026-12-19: Stream always runs right, Wave always down). ICTUS sends the app's no-arrow value.
+test('encodeLight always sends direction 1, the vendor app\'s value with no arrow chosen', () => {
+  for (const effect of kb.effects) {
     assert.equal(kb.encodeLight({ ...kb.defaults, effect: effect.value, direction: 0 })[10], 1, effect.name);
   }
-  assert.equal(kb.encodeLight({ ...kb.defaults, effect: 5, direction: 0 })[10], 0, 'Stream keeps its choice');
-  assert.equal(kb.encodeLight({ ...kb.defaults, effect: 7, direction: 0 })[10], 0, 'Wave keeps its choice');
+});
+
+test('no effect offers a direction setting', () => {
+  for (const effect of kb.effects) assert.equal('direction' in effect, false, effect.name);
+  assert.equal('direction' in kb.defaults, false);
 });
 
 test('encodeLight rejects', () => {

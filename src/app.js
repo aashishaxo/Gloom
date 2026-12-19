@@ -15,19 +15,12 @@
     return device.collections.find((c) => c.usagePage === match.usagePage && c.usage === match.usage) || null;
   }
 
-  // The keyboard stores 0 or 1 once a direction is chosen, and 3 from the factory.
-  function directionOption(direction) {
-    return direction === 1 ? '1' : '0';
-  }
-
   // The keyboard's read reply sometimes lacks the colour (decodeLight gives null): show the
   // default colour instead, and report it so the page can say so.
   function withColour(read, defaults) {
     if (read.color !== null) return { settings: read, colourRead: true };
     return { settings: { ...read, colorOn: defaults.colorOn, color: defaults.color }, colourRead: false };
   }
-
-  const DIRECTION_LABELS = { 'left-right': ['Left', 'Right'], 'up-down': ['Up', 'Down'] };
 
   function init() {
     const ICTUS = globalThis.ICTUS;
@@ -40,7 +33,7 @@
       fields: $('kb-fields'), effect: $('kb-effect'), brightness: $('kb-brightness'),
       brightnessOut: $('kb-brightness-out'), brightnessNote: $('kb-brightness-note'),
       speed: $('kb-speed'), speedOut: $('kb-speed-out'),
-      direction: $('kb-direction'), colorOn: $('kb-color-on'), color: $('kb-color'), save: $('kb-save'),
+      colorOn: $('kb-color-on'), color: $('kb-color'), save: $('kb-save'),
     };
     let device = null;
     let link = null;
@@ -58,11 +51,6 @@
     function showControlsFor(effect) {
       for (const row of ui.form.querySelectorAll('[data-flag]')) {
         row.hidden = !effect[row.dataset.flag];
-      }
-      if (effect.direction) {
-        const keep = ui.direction.value;
-        ui.direction.replaceChildren(...DIRECTION_LABELS[effect.direction].map((label, i) => new Option(label, String(i))));
-        if (keep === '0' || keep === '1') ui.direction.value = keep;
       }
       ui.color.disabled = !ui.colorOn.checked;
       updateBrightness();
@@ -82,7 +70,6 @@
       ui.colorOn.checked = settings.colorOn;
       ui.color.value = settings.color;
       showControlsFor(currentEffect());
-      ui.direction.value = directionOption(settings.direction);
       ui.brightnessOut.value = ui.brightness.value;
       ui.speedOut.value = ui.speed.value;
     }
@@ -92,7 +79,6 @@
         effect: Number(ui.effect.value),
         brightness: Number(ui.brightness.value),
         speed: Number(ui.speed.value),
-        direction: currentEffect().direction ? Number(ui.direction.value) : 0,
         colorOn: ui.colorOn.checked,
         color: ui.color.value,
       };
@@ -209,7 +195,7 @@
     });
   }
 
-  const api = { supportMessage, findCollection, directionOption, withColour };
+  const api = { supportMessage, findCollection, withColour };
   (globalThis.ICTUS = globalThis.ICTUS || {}).app = api;
   if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', init);
   if (typeof module !== 'undefined') module.exports = api;

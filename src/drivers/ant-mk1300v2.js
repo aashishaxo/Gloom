@@ -8,7 +8,6 @@
 
   // The vendor app's effects, in its order (value = the byte the keyboard takes).
   const COLOR = new Set([1, 2, 5, 7, 8, 9, 11, 12, 13, 14, 15]);
-  const DIRECTION = { 5: 'left-right', 7: 'up-down' };
   const NAMES = ['Off', 'Static', 'Breathing', 'Spin', 'Spectrum', 'Stream', 'Bloom', 'Wave', 'Cross',
     'Rain', 'Meteor', 'Ripple', 'Ripple (stay lit)', 'Light on press', 'Grid', 'Tide'];
   const effects = NAMES.map((name, value) => ({
@@ -17,10 +16,9 @@
     brightness: value !== 0,
     speed: value !== 0 && value !== 1,
     color: COLOR.has(value),
-    direction: DIRECTION[value] || null,
   }));
 
-  const defaults = { effect: 1, brightness: 3, speed: 1, direction: 0, colorOn: true, color: '#F44E3B' };
+  const defaults = { effect: 1, brightness: 3, speed: 1, colorOn: true, color: '#F44E3B' };
 
   const CMD_READ_LIGHT = 0x0A;
   const CMD_WRITE_LIGHT = 0x0B;
@@ -108,8 +106,9 @@
       effect.value,
       clamp(settings.brightness, 4),
       clamp(settings.speed, 4),
-      // The vendor app sends 1 when no arrow is chosen, which is always the case without a direction.
-      effect.direction ? clamp(settings.direction, 1) : 1,
+      // Direction. The vendor app's Stream/Wave arrows send 0 or 1, but this keyboard ignores the
+      // byte (2026-12-19), so ICTUS offers no direction and sends the app's no-arrow value.
+      0x01,
       // Only effects with a colour setting get the flag: on Meteor and the like it replaces their
       // own colours with one colour, which the vendor app never does.
       effect.color && settings.colorOn ? 1 : 0,

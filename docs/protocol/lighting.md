@@ -82,10 +82,11 @@ Packet layout, first read from the app code, then **confirmed by capture on 2026
   always send `00`; the stored settings it writes back when switching effect carry `08`. What
   the index selects is unknown. ICTUS sends `00`, as the app does.
 - `<direction>`: the app's code sends `left || top ? 0 : 1`, with every arrow unpressed at
-  start, so effects without a direction setting always get `1`. ICTUS does the same since
-  2026-12-19 (it sent `0` before). Stored factory settings hold `03`. The left/right arrows on
-  Stream were not pressed during the capture, so 0 = left / 1 = right still comes from the code
-  only.
+  start, so effects without a direction setting always get `1`. Stored factory settings hold
+  `03`. **The keyboard ignores this byte** (tested 2026-12-19): with `0` and then `1` saved from
+  ICTUS, Stream still ran left to right and Wave top to bottom. The app's arrows only ever send
+  `0` or `1` (device file `36ae_fe9c.json`: Stream has left/right arrows, Wave up/down), so they
+  cannot change it either. ICTUS offers no direction and always sends `1`.
 - **Switch effect:** the app first reads that effect's stored settings (command `16`, 22:
   `06 16 00 00 00 01 00 <effect>`), then writes them back with the new effect. Confirmed: the
   keyboard remembers brightness, speed, direction and colour **per effect** (effect 10's speed 4
