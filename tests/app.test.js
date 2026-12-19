@@ -253,3 +253,16 @@ test('saveMessage counts what the keyboard confirmed', () => {
     'Saved 5 of 12 keys, then: No reply from the device within 1000 ms. Save again to send the rest.');
   assert.equal(saveMessage({ switched: false, total: 12, saved: 0, error: 'x' }), 'Not saved: x');
 });
+
+// An unplug mid-save ends the connection and the page drops the painting, so the status must not
+// say "Save again": it says what the keyboard confirmed and that the rest needs a new Connect.
+test('saveMessage after an unplug mid-save never asks to save again', () => {
+  assert.equal(saveMessage({ switched: true, total: 104, saved: 3, disconnected: true }),
+    'Switched to Custom lighting and saved 3 of 104 keys, then the keyboard was disconnected. Connect again; the other 101 keys were not saved.');
+  assert.equal(saveMessage({ switched: false, total: 2, saved: 1, disconnected: true }),
+    'Saved 1 of 2 keys, then the keyboard was disconnected. Connect again; the other key was not saved.');
+  assert.equal(saveMessage({ switched: false, total: 12, saved: 0, disconnected: true }),
+    'The keyboard was disconnected before any key was saved. Connect again.');
+  assert.equal(saveMessage({ switched: true, total: 5, saved: 0, disconnected: true }),
+    'Switched to Custom lighting, then the keyboard was disconnected before any key was saved. Connect again.');
+});

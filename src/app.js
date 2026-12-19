@@ -103,8 +103,14 @@
   }
 
   // The status after a save: what the keyboard confirmed, and what to do when it stopped part-way.
-  function saveMessage({ switched, total, saved, error }) {
+  // After an unplug the page has dropped the painting, so it asks for a new Connect, not a new Save.
+  function saveMessage({ switched, total, saved, error, disconnected }) {
     const lead = switched ? 'Switched to Custom lighting and saved' : 'Saved';
+    if (disconnected) {
+      const left = total - saved;
+      if (saved > 0) return `${lead} ${saved} of ${total} keys, then the keyboard was disconnected. Connect again; the other ${left === 1 ? 'key was' : `${left} keys were`} not saved.`;
+      return `${switched ? 'Switched to Custom lighting, then the keyboard' : 'The keyboard'} was disconnected before any key was saved. Connect again.`;
+    }
     if (error) {
       if (saved > 0) return `${lead} ${saved} of ${total} keys, then: ${error}. Save again to send the rest.`;
       if (switched) return `Switched to Custom lighting, then: ${error}. Save again to send the keys.`;
@@ -386,6 +392,7 @@
     async function save(event) {
       event.preventDefault();
       if (!link || busy > 0 || !dirty()) return;
+      const usedLink = link;
       const sending = { ...shown };
       const custom = effectOf(sending.effect).perKey;
       const lightFirst = packetsToSend(kb, held, sending, storedKeys)[0][1] === 0x0B;
@@ -417,18 +424,26 @@
         saved = error.saved || 0; // keys confirmed before the failure (none if the lighting write failed)
       } finally {
         busy--;
-        $('fields').disabled = !link;
       }
-      const reason = failure && (link ? failure.message : 'the keyboard was disconnected');
+      // Unplugged (or connected again) while saving: disconnected() has already reset the page, so
+      // only say what the keyboard confirmed, and only while no newer connection owns the page.
+      if (link !== usedLink) {
+        if (!link && failure) {
+          setStatus('err', custom
+            ? saveMessage({ switched, total: writes.length, saved, disconnected: true })
+            : 'Keyboard disconnected. The last change was not saved.');
+        }
+        return;
+      }
+      $('fields').disabled = false;
       if (!custom) {
-        if (failure) setStatus('err', link ? `Not saved: ${failure.message}` : 'Keyboard disconnected. The last change was not saved.');
+        if (failure) setStatus('err', `Not saved: ${failure.message}`);
         else setStatus('ok', saveMessage({ switched: false, total: 0, saved: 0 }));
       } else {
-        setStatus(failure ? 'err' : 'ok', saveMessage({ switched, total: writes.length, saved, error: reason }));
+        setStatus(failure ? 'err' : 'ok', saveMessage({ switched, total: writes.length, saved, error: failure && failure.message }));
       }
       if (!failure) preview.sweep();
-      if (link) render();
-      else updateButtons();
+      render();
     }
 
     function discard() {
