@@ -103,9 +103,50 @@ Packet layout, first read from the app code, then **confirmed by capture on 2026
   none happened during the capture.
 - **Other commands at app start** (read-only as far as seen, none needed for lighting yet):
   `05` device info (reply holds `9C FE`, the product ID), `08` ×9 key map reads (replies hold
-  key codes, for button remapping later), `13` ×7 (all-zero replies; *guess:* macros), `0C`
-  ×74 (*guess:* per-key custom colours). ICTUS sends `0A` without `05` first; if the keyboard
-  ever ignores that, add the observed `05` before it.
+  key codes, for button remapping later), `13` ×7 per-key colour reads and `0C` ×74 macro reads
+  (the app's code, read 2026-12-19, names both; the 2026-12-18 guesses had them swapped). ICTUS
+  sends `0A` without `05` first; if the keyboard ever ignores that, add the observed `05` before it.
+
+### Custom lighting (effect 16, a colour per key)
+
+From the app's code (`page-…js`, read 2026-12-19) and the 2026-12-18 start-up capture.
+
+- **Keys are numbered by grid position:** index = row × 21 + column (device file: 6 × 21 grid,
+  `key_index_max` 126, 104 keys at indices 0–124; Esc 0, F1 1, `~` 21, `1` 22). Colours are
+  3 bytes each, R G B, at byte offset 3 × index.
+- **Read all colours, seen in capture:** `06 13 3A <offset lo> <offset hi>`, then zeros, at
+  offsets 0, 56, … 336 (7 reads, 392 bytes for the 378 needed). Reply: `AA 13 3A <offset lo>
+  <offset hi> 00 00 00`, then 56 colour bytes from byte 8.
+- **Set one key, seen in capture 2026-12-19** (11 writes): `06 14 03 <3 × index lo>
+  <3 × index hi> 00 00 00 R G B`; reply `AA 14 01` + the same bytes from byte 3. Seen for Esc
+  (`00 00`), `~` (`3F 00`), A (`C0 00`), Scroll Lock (`2A 00`), Pause (`2D 00`) and index 92
+  (`14 01`). The app sends it whenever a key is clicked while Custom lighting is on, on its Key
+  tab too: there the click colours the key instead of opening its remap.
+- **Set many keys, from the code only:** `06 12 <n + 3> <offset lo> <offset hi> 00 00 00` + up
+  to 56 colour bytes (n = 56, or what is left in the last piece). The app's code has it, but
+  nothing in the app calls it, so a capture will not show it; ICTUS will not use it.
+- **Switching to Custom lighting, seen in capture 2026-12-18:** the ordinary effect switch.
+  `06 16 00 00 00 01 00 10` read effect 16's record (`01 00 10 04 02 03 00 08 FF FF 3C`), then
+  `06 0B 0B 00 00 01 00 10 04 02 03 00 08 FF FF 3C` wrote it back.
+- **Never send:** `06 0F FF` (the app's restore-factory-settings) and command `5A` with `A0`
+  (`goToIAP`, the firmware-update mode). Both sit next to these commands in the app's code.
+  `06 0F 04` (the app's macro reset) is the same command family: not used either.
+
+### Key map and macros (recorded 2026-12-19; remap writes not yet seen)
+
+- **Key map read, seen:** `06 08 3A <offset lo> <offset hi> 00 <layer>` at offsets 0–448 (9 reads
+  = 504 bytes = 126 keys × 4 bytes) for layer 0 (Main) and layer 1 (Fn). Each key is 4 bytes
+  (the app's `type, code1, code2, code3`), in grid order like the colours.
+- **Remap writes, code only:** one key `06 10 07 <4 × index lo> <4 × index hi> 00 <layer> 00
+  <type> <code1> <code2> <code3>`; all keys `06 09 3B …`. The 2026-12-19 recording has none:
+  Custom lighting was on, so the clicks on the Key tab coloured keys instead.
+- **Macro save, seen:** the app rewrites the whole 4096-byte macro memory: 70 pieces of
+  `06 0D <n> <offset lo> <offset hi>` + n bytes (n = 59, the last 25); reply `AA 0D 01`. Reading
+  of the one macro saved (*inferred*): bytes 0–1 hold its start (`40 00` = 64), unused slots
+  `FF`; at 64 a 2-byte length, then 4-byte events `<kind> <HID key code> <delay lo> <delay hi>`
+  (`42 04` = A down, `02 04` = A up, `42 05`/`02 05` = B; delays in ms); `82` marks the last.
+- **Profile select, seen once:** `06 FB 00` (reply `AA FB 01`) when the Key tab opened, followed
+  by the key map reads. The app's code: `setCurrentProfile(n)` sends `FB n`.
 
 ## Mouse: Cosmic Byte Orcus (`30FA:1440`)
 

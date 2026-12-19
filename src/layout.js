@@ -2,7 +2,9 @@
 // Written for ICTUS from the standard full-size layout. When the design mockup was built
 // (2026-12-19) all 104 positions were checked against the vendor app's device file; no vendor
 // data is copied here.
-// Each key: legend, KeyboardEvent.code (null for Fn, which the PC never sees), x, y, w, h.
+// Each key: legend, KeyboardEvent.code (null for Fn, which the PC never sees), x, y, w, h, and
+// index, the keyboard's own key number: grid position, row × 21 + column, as in the vendor device
+// file (matched row by row 2026-12-19; per-key colours are addressed by it).
 (function () {
   'use strict';
 
@@ -53,6 +55,16 @@
     ...run(15.5, 5.25, [['←', 'ArrowLeft'], ['↓', 'ArrowDown'], ['→', 'ArrowRight']]),
     ...run(19, 5.25, [['0', 'Numpad0', 2], ['.', 'NumpadDecimal']]),
   ];
+
+  // Grid numbers in the order the keys are listed above.
+  const span = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  const GRID = [
+    ...span(0, 15), ...span(21, 41), ...span(42, 62),
+    ...span(63, 74), 76, 80, 81, 82,
+    84, ...span(86, 95), 97, 99, ...span(101, 104),
+    105, 106, 107, 111, ...span(115, 121), 123, 124,
+  ];
+  keys.forEach((k, i) => { k.index = GRID[i]; });
 
   const layout = { name: 'MK1300 V2', width: 23, height: 6.25, keys };
 

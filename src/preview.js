@@ -2,6 +2,7 @@
 // Layers, back to front: light spilling on the desk, the case, the glow between keys (a blurred
 // copy of the key colours), the colour behind each legend (sharp), the keycaps with their legends
 // cut out (SVG mask), so the light shows through the legends as it does on a real board.
+// In paint mode (Custom lighting) a click, a drag or Space on a key hands that key to the page.
 (function () {
   'use strict';
 
@@ -26,6 +27,10 @@
     c.setAttribute('aria-hidden', 'true');
     return c;
   }
+
+  // A key's name for the live region: its KeyboardEvent.code without the Key/Digit prefix (Fn has none).
+  const keyName = (k) => (k.code ? k.code.replace(/^(Key|Digit)/, '') : k.label);
+  const ARROWS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
 
   const css = (rgb) => `rgb(${rgb.map((c) => Math.round(Math.min(1, Math.max(0, c)) * 255)).join(',')})`;
 
@@ -78,7 +83,136 @@
         this.schedule();
       }).observe(kb);
 
+      this.painting = false;
+      this.onPaint = null;
+      this.stroke = null; // the drag in progress: keys painted so far and the last pointer position
+      this.focusKey = null;
+      this.live = document.getElementById('kb-live');
+      this.listen();
+
       this.draw();
+    }
+
+    listen() {
+      const kb = this.kb;
+      const stop = () => { this.stroke = null; };
+      kb.addEventListener('pointerdown', (e) => {
+        if (!this.painting || e.button !== 0) return;
+        e.preventDefault(); // no text selection while dragging across the keys
+        this.stroke = { done: new Set(), x: e.clientX, y: e.clientY };
+        this.paintAlong(e.clientX, e.clientY);
+      });
+      kb.addEventListener('pointermove', (e) => {
+        if (!this.stroke) return;
+        if (!(e.buttons & 1)) { stop(); return; }
+        this.paintAlong(e.clientX, e.clientY);
+      });
+      // A drag that leaves the drawing, or a button released anywhere, ends the stroke.
+      kb.addEventListener('pointerleave', stop);
+      window.addEventListener('pointerup', stop);
+      window.addEventListener('pointercancel', stop);
+      window.addEventListener('blur', stop);
+
+      kb.addEventListener('keydown', (e) => {
+        if (!this.painting) return;
+        if (ARROWS[e.key]) {
+          e.preventDefault();
+          this.moveFocus(ARROWS[e.key]);
+        } else if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          if (this.focusKey) this.paintKey(this.focusKey);
+        }
+      });
+      kb.addEventListener('focus', () => {
+        if (this.painting) this.showFocus(this.focusKey || this.keys[0]);
+      });
+      kb.addEventListener('blur', () => this.markFocus(null));
+    }
+
+    // The key under a point on the screen, or null (gaps between keys and the case are no key).
+    keyAt(clientX, clientY) {
+      const m = this.capsSvg.getScreenCTM();
+      if (!m) return null;
+      const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
+      return this.keys.find((k) => p.x >= k.x && p.x < k.x + k.w && p.y >= k.y && p.y < k.y + k.h) || null;
+    }
+
+    // Paints every key the pointer passed over since the last event, each once per stroke, so a
+    // fast drag does not skip keys between two pointer events.
+    paintAlong(x, y) {
+      const st = this.stroke;
+      const unit = this.kb.getBoundingClientRect().width / this.vbW;
+      const steps = Math.max(1, Math.ceil(Math.hypot(x - st.x, y - st.y) / Math.max(1, unit / 4)));
+      for (let n = 1; n <= steps; n++) {
+        const k = this.keyAt(st.x + ((x - st.x) * n) / steps, st.y + ((y - st.y) * n) / steps);
+        if (k && !st.done.has(k)) {
+          st.done.add(k);
+          this.paintKey(k);
+        }
+      }
+      if (this.stroke) Object.assign(this.stroke, { x, y });
+    }
+
+    paintKey(k) {
+      if (!this.onPaint) return;
+      this.onPaint(k);
+      this.announce(k);
+    }
+
+    announce(k) {
+      if (!this.live) return;
+      const colour = this.settings && this.settings.keys ? this.settings.keys[k.index] : null;
+      this.live.textContent = `${keyName(k)}, ${!colour || colour === '#000000' ? 'off' : colour.toUpperCase()}`;
+    }
+
+    // Arrow keys: the nearest key whose centre lies that way, sideways distance counting double.
+    moveFocus([dx, dy]) {
+      const from = this.focusKey || this.keys[0];
+      const centre = (k) => [k.x + k.w / 2, k.y + k.h / 2];
+      const [fx, fy] = centre(from);
+      let best = null;
+      let bestScore = Infinity;
+      for (const k of this.keys) {
+        const [x, y] = centre(k);
+        const primary = (x - fx) * dx + (y - fy) * dy;
+        if (k === from || primary <= 0.01) continue;
+        const score = primary + 2 * Math.abs(dx ? y - fy : x - fx);
+        if (score < bestScore) {
+          best = k;
+          bestScore = score;
+        }
+      }
+      if (best) this.showFocus(best);
+    }
+
+    showFocus(k) {
+      this.focusKey = k;
+      this.markFocus(k);
+      this.announce(k);
+    }
+
+    markFocus(k) {
+      for (const cap of this.capEls) cap.classList.remove('is-focus');
+      if (k) this.capEls[this.keys.indexOf(k)].classList.add('is-focus');
+    }
+
+    // Paint mode for Custom lighting: the drawing takes clicks, drags and keys; onPaint(key) is
+    // called for each key painted. Off: the drawing is a picture again.
+    setPaintMode(on, onPaint) {
+      const kb = this.kb;
+      this.painting = on;
+      this.onPaint = on ? onPaint : null;
+      kb.classList.toggle('is-painting', on);
+      if (on) {
+        kb.setAttribute('role', 'application');
+        kb.tabIndex = 0;
+      } else {
+        this.stroke = null;
+        this.focusKey = null;
+        this.markFocus(null);
+        kb.setAttribute('role', 'img');
+        kb.removeAttribute('tabindex');
+      }
     }
 
     buildCase() {
@@ -91,6 +225,7 @@
 
     buildCaps() {
       const svg = el('svg', { class: 'kb__caps', viewBox: `${-PAD} ${-PAD} ${this.vbW} ${this.vbH}`, 'aria-hidden': 'true' });
+      this.capsSvg = svg;
       const defs = el('defs', {}, svg);
       const mask = el('mask', { id: 'ictus-legends', maskUnits: 'userSpaceOnUse', x: -PAD, y: -PAD, width: this.vbW, height: this.vbH }, defs);
       el('rect', { x: -PAD, y: -PAD, width: this.vbW, height: this.vbH, fill: 'white' }, mask);
@@ -201,6 +336,7 @@
         colour: s && info.color && s.colorOn ? fx.hexRgb(s.color) : null,
         speed: s ? s.speed : 2,
         presses: this.presses,
+        keys: s ? s.keys : undefined, // Custom lighting: one colour per grid number
       };
 
       const lit = this.lit.getContext('2d');

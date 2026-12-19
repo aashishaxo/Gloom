@@ -1,4 +1,4 @@
-// ICTUS driver: Ant Esports MK1300 V2 keyboard (36AE:FE9C), lighting.
+// ICTUS driver: Ant Esports MK1300 V2 keyboard (36AE:FE9C), lighting: built-in effects and per-key colours.
 // Protocol notes: docs/protocol/lighting.md. Commands are 64-byte output reports with no report ID
 // on the vendor collection (usage page 0xFF00, usage 2): byte 0 = 0x06, byte 1 = command.
 (function () {
@@ -9,17 +9,24 @@
   // The vendor app's effects, in its order (value = the byte the keyboard takes), under its English
   // names with the typos fixed (ColorLoop, UDWawe, Soduko), so people who know the app find them.
   const COLOR = new Set([1, 2, 5, 7, 8, 9, 11, 12, 13, 14, 15]);
+  // Custom lighting (16, the app's "CustomLighting") gives every key its own colour; the app offers
+  // no brightness, speed or single colour for it.
+  const CUSTOM = 16;
   const NAMES = ['Off', 'Static', 'Breath', 'Spin', 'Colour loop', 'Stream', 'Bloom', 'Up-down wave', 'Cross',
-    'Rain', 'Meteor', 'TrigSpread', 'TrigSpreadReverse', 'TrigSingle', 'Sudoku', 'Tide'];
+    'Rain', 'Meteor', 'TrigSpread', 'TrigSpreadReverse', 'TrigSingle', 'Sudoku', 'Tide', 'Custom lighting'];
   const effects = NAMES.map((name, value) => ({
     value,
     name,
-    brightness: value !== 0,
-    speed: value !== 0 && value !== 1,
+    brightness: value !== 0 && value !== CUSTOM,
+    speed: value !== 0 && value !== 1 && value !== CUSTOM,
     color: COLOR.has(value),
     // Rain at speed 4 leaves every key dark, in the vendor app too (seen 2026-12-19).
     maxSpeed: value === 9 ? 3 : 4,
+    perKey: value === CUSTOM,
   }));
+
+  // Keys are numbered by grid position, row × 21 + column (the vendor device file): 6 rows of 21.
+  const KEY_SLOTS = 126;
 
   const defaults = { effect: 1, brightness: 3, speed: 1, colorOn: true, color: '#F44E3B' };
 
@@ -27,11 +34,17 @@
   const CMD_WRITE_LIGHT = 0x0B;
   const CMD_READ_EFFECT = 0x16; // one effect's saved settings; the vendor app sends it on every effect switch
   const LIGHT_FIELDS = 0x0B; // the write command carries 11 bytes of lighting data
+  const CMD_READ_KEYS = 0x13; // per-key colours, 56 bytes (RGB × key) per read
+  const CMD_WRITE_KEY = 0x14; // one key's colour
+  const KEYS_PIECE = 0x3A; // the read's length byte: 58 = 2 offset bytes + 56 colour bytes
+  const PIECE = 56;
 
   const rules = [
     { kind: 'output', reportId: 0, length: 64, prefix: [0x06, CMD_READ_LIGHT], zeroFrom: 2 },
     { kind: 'output', reportId: 0, length: 64, prefix: [0x06, CMD_WRITE_LIGHT, LIGHT_FIELDS, 0x00, 0x00, 0x01, 0x00], zeroFrom: 16 },
     { kind: 'output', reportId: 0, length: 64, prefix: [0x06, CMD_READ_EFFECT, 0x00, 0x00, 0x00, 0x01, 0x00], zeroFrom: 8 },
+    { kind: 'output', reportId: 0, length: 64, prefix: [0x06, CMD_READ_KEYS, KEYS_PIECE], zeroFrom: 5 },
+    { kind: 'output', reportId: 0, length: 64, prefix: [0x06, CMD_WRITE_KEY, 0x03], zeroAt: [5, 6, 7], zeroFrom: 11 },
   ];
 
   function clamp(n, max) {
@@ -86,7 +99,7 @@
     return data;
   }
 
-  // Byte 7 is the effect; effectFor keeps it to the 16 effects ICTUS offers.
+  // Byte 7 is the effect; effectFor keeps it to the effects ICTUS offers.
   function encodeReadEffect(value) {
     const data = new Uint8Array(64);
     data.set([0x06, CMD_READ_EFFECT, 0x00, 0x00, 0x00, 0x01, 0x00, effectFor(value).value]);
@@ -175,10 +188,73 @@
     return expectReply(reply, CMD_WRITE_LIGHT);
   }
 
+  // Per-key colours, as the vendor app reads them at start-up: 06 13 3A <offset lo> <offset hi>,
+  // offsets 0, 56, … 336. Key i's colour is bytes 3i to 3i + 2 (R, G, B) of the joined pieces.
+  function encodeReadKeyColours(offset) {
+    if (!Number.isInteger(offset) || offset < 0 || offset > 6 * PIECE || offset % PIECE !== 0) {
+      throw new RangeError(`Not a key-colour offset: ${offset}`);
+    }
+    const data = new Uint8Array(64);
+    data.set([0x06, CMD_READ_KEYS, KEYS_PIECE, offset & 0xFF, offset >> 8]);
+    return data;
+  }
+
+  function rgbBytes(hex) {
+    if (typeof hex !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(hex)) throw new RangeError(`Not a colour: ${hex}`);
+    return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  }
+
+  // One key: 06 14 03 <3 × index lo> <3 × index hi> 00 00 00 R G B (seen 2026-12-19).
+  function encodeKeyColour(index, hex) {
+    if (!Number.isInteger(index) || index < 0 || index >= KEY_SLOTS) throw new RangeError(`Not a key number: ${index}`);
+    const at = 3 * index;
+    const data = new Uint8Array(64);
+    data.set([0x06, CMD_WRITE_KEY, 0x03, at & 0xFF, at >> 8, 0x00, 0x00, 0x00, ...rgbBytes(hex)]);
+    return data;
+  }
+
+  // Reply: AA 13 3A <offset lo> <offset hi> 00 00 00, then 56 colour bytes from byte 8.
+  async function readKeyColours(link) {
+    const joined = new Uint8Array(7 * PIECE);
+    for (let offset = 0; offset < joined.length; offset += PIECE) {
+      const reply = expectReply(await link.request({ kind: 'output', reportId: 0, data: encodeReadKeyColours(offset) }), CMD_READ_KEYS);
+      if (reply[2] !== KEYS_PIECE || (reply[3] | (reply[4] << 8)) !== offset) {
+        throw new Error(`Unexpected reply from the keyboard: key colours at offset ${reply[3] | (reply[4] << 8)}, not ${offset}`);
+      }
+      joined.set(reply.subarray(8, 8 + PIECE), offset);
+    }
+    const hex = (b) => b.toString(16).padStart(2, '0');
+    return Array.from({ length: KEY_SLOTS }, (_, i) => `#${hex(joined[3 * i])}${hex(joined[3 * i + 1])}${hex(joined[3 * i + 2])}`);
+  }
+
+  // One 14 per write, in the order given. The keyboard confirms each with AA 14 01 and the packet's
+  // bytes 3-10 echoed; onConfirmed gets the write and that reply. On a failure the error carries
+  // .saved, the writes confirmed before it.
+  async function setKeyColours(link, writes, onConfirmed = () => {}) {
+    let saved = 0;
+    for (const write of writes) {
+      let reply;
+      try {
+        const data = encodeKeyColour(write.index, write.colour);
+        reply = expectReply(await link.request({ kind: 'output', reportId: 0, data }), CMD_WRITE_KEY);
+        if (reply[2] !== 0x01 || !data.subarray(3, 11).every((b, i) => reply[3 + i] === b)) {
+          throw new Error(`Unexpected reply from the keyboard: it did not confirm key ${write.index}`);
+        }
+      } catch (error) {
+        error.saved = saved;
+        throw error;
+      }
+      saved += 1;
+      onConfirmed(write, reply);
+    }
+    return saved;
+  }
+
   const api = {
-    match, effects, defaults, rules,
+    match, effects, defaults, rules, KEY_SLOTS,
     hexToHsvBytes, hsvBytesToHex, encodeLight, encodeReadLight, encodeReadEffect, decodeLight, isUnsolicited,
     brightnessIgnored, read, readEffect, readCurrent, apply,
+    encodeReadKeyColours, encodeKeyColour, readKeyColours, setKeyColours,
   };
   const ns = (globalThis.ICTUS = globalThis.ICTUS || {});
   (ns.drivers = ns.drivers || {}).mk1300v2 = api;

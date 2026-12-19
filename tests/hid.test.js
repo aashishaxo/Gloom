@@ -40,6 +40,14 @@ test('isAllowed rejects wrong prefix, length, kind, reportId or a non-zero tail'
   }
 });
 
+test('isAllowed honours zeroAt', () => {
+  const rules = [{ kind: 'output', reportId: 0, length: 64, prefix: [0x06, 0x14, 0x03], zeroAt: [5, 6, 7], zeroFrom: 11 }];
+  const ok = packet([0x06, 0x14, 0x03, 0xC0, 0x00, 0x00, 0x00, 0x00, 0x08, 0x0C, 0xFE]);
+  assert.equal(isAllowed(rules, { kind: 'output', reportId: 0, data: ok }), true);
+  const bad = packet([0x06, 0x14, 0x03, 0xC0, 0x00, 0x00, 0x01, 0x00, 0x08, 0x0C, 0xFE]);
+  assert.equal(isAllowed(rules, { kind: 'output', reportId: 0, data: bad }), false);
+});
+
 test('send blocks a report not on the list', async () => {
   const { fake, link } = await openLink();
   await assert.rejects(link.send({ kind: 'output', reportId: 0, data: packet([0x06, 0x0B]) }), BlockedReportError);

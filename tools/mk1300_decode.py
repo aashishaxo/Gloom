@@ -6,7 +6,8 @@ Host-to-device packets starting 0x06 are commands; each is paired with the next 
 device-to-host report that is not an unprompted "AA FA" lighting notice.
 Read-only analysis of a capture file; it never talks to a device.
 
-Usage: python -I tools/mk1300_decode.py captures/mk1300-lighting.pcap [--fixture out.json]
+Usage: python -I tools/mk1300_decode.py captures/mk1300-lighting.pcap [--fixture out.json [--commands 0a,0b,16]]
+--commands: the command numbers (byte 1, hex) the fixture keeps; default 0a,0b,16.
 """
 import collections
 import json
@@ -14,7 +15,7 @@ import subprocess
 import sys
 
 TSHARK = r"C:\Program Files\Wireshark\tshark.exe"
-FIXTURE_COMMANDS = {0x0A, 0x0B, 0x16}
+FIXTURE_COMMANDS = "0a,0b,16"
 
 
 def payloads(pcap):
@@ -68,7 +69,9 @@ def main():
 
     if "--fixture" in sys.argv:
         path = sys.argv[sys.argv.index("--fixture") + 1]
-        keep = [dict(x, note="", expect=None) for x in exchanges if bytes.fromhex(x["sent"])[1] in FIXTURE_COMMANDS]
+        listed = sys.argv[sys.argv.index("--commands") + 1] if "--commands" in sys.argv else FIXTURE_COMMANDS
+        commands = {int(c, 16) for c in listed.split(",")}
+        keep = [dict(x, note="", expect=None) for x in exchanges if bytes.fromhex(x["sent"])[1] in commands]
         with open(path, "w", encoding="utf-8") as fh:
             json.dump(keep, fh, indent=1)
         print(f"\nwrote {len(keep)} entries to {path}")
