@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { supportMessage, findCollection } = require('../src/app.js');
+const { supportMessage, findCollection, directionOption } = require('../src/app.js');
 
 // Collection objects shaped like WebHID's HIDCollectionInfo.
 function collection(usagePage, usage) {
@@ -33,4 +33,11 @@ test('findCollection returns the vendor settings collection', () => {
   const settings = collection(0xFF00, 0x0002);
   const device = { productName: 'Gaming Keyboard ', collections: [settings] };
   assert.equal(findCollection(device, KEYBOARD), settings);
+});
+
+test('directionOption maps the stored direction to a menu choice', () => {
+  assert.equal(directionOption(0), '0');
+  assert.equal(directionOption(1), '1');
+  // 3 is the factory value seen in the capture: not a left/right choice, so show the first one.
+  assert.equal(directionOption(3), '0');
 });

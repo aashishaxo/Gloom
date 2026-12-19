@@ -15,6 +15,11 @@
     return device.collections.find((c) => c.usagePage === match.usagePage && c.usage === match.usage) || null;
   }
 
+  // The keyboard stores 0 or 1 once a direction is chosen, and 3 from the factory.
+  function directionOption(direction) {
+    return direction === 1 ? '1' : '0';
+  }
+
   const DIRECTION_LABELS = { 'left-right': ['Left', 'Right'], 'up-down': ['Up', 'Down'] };
 
   function init() {
@@ -60,7 +65,7 @@
       ui.colorOn.checked = settings.colorOn;
       ui.color.value = settings.color;
       showControlsFor(currentEffect());
-      ui.direction.value = String(settings.direction);
+      ui.direction.value = directionOption(settings.direction);
       ui.brightnessOut.value = ui.brightness.value;
       ui.speedOut.value = ui.speed.value;
     }
@@ -162,7 +167,7 @@
     });
   }
 
-  const api = { supportMessage, findCollection };
+  const api = { supportMessage, findCollection, directionOption };
   (globalThis.ICTUS = globalThis.ICTUS || {}).app = api;
   if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', init);
   if (typeof module !== 'undefined') module.exports = api;
