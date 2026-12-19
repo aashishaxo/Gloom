@@ -94,7 +94,8 @@
       effect.value,
       clamp(settings.brightness, 4),
       clamp(settings.speed, 4),
-      clamp(settings.direction, 1),
+      // The vendor app sends 1 when no arrow is chosen, which is always the case without a direction.
+      effect.direction ? clamp(settings.direction, 1) : 1,
       effect.value !== 0 && settings.colorOn ? 1 : 0,
       0x00,
       h, s, v,
@@ -102,15 +103,18 @@
     return data;
   }
 
-  // Reply to the read command: the same 11 fields as the write, starting at byte 5.
+  // Reply to the read command: byte 2 = field count, then the write's 11 fields from byte 5.
+  // A 10-field reply was seen once (2026-12-19) with the colour bytes moved; its colour is
+  // left unknown (null) instead of being read from the wrong bytes.
   function decodeLight(reply) {
+    const full = reply[2] === LIGHT_FIELDS;
     return {
       effect: reply[7],
       brightness: reply[8],
       speed: reply[9],
       direction: reply[10],
-      colorOn: reply[11] === 1,
-      color: hsvBytesToHex(reply[13], reply[14], reply[15]),
+      colorOn: full ? reply[11] === 1 : null,
+      color: full ? hsvBytesToHex(reply[13], reply[14], reply[15]) : null,
     };
   }
 

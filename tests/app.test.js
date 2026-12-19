@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { supportMessage, findCollection, directionOption } = require('../src/app.js');
+const { supportMessage, findCollection, directionOption, withColour } = require('../src/app.js');
 
 // Collection objects shaped like WebHID's HIDCollectionInfo.
 function collection(usagePage, usage) {
@@ -40,4 +40,17 @@ test('directionOption maps the stored direction to a menu choice', () => {
   assert.equal(directionOption(1), '1');
   // 3 is the factory value seen in the capture: not a left/right choice, so show the first one.
   assert.equal(directionOption(3), '0');
+});
+
+const DEFAULTS = { effect: 1, brightness: 3, speed: 1, direction: 0, colorOn: true, color: '#F44E3B' };
+
+test('withColour fills an unread colour from the defaults and says so', () => {
+  const read = { effect: 2, brightness: 0, speed: 0, direction: 0, colorOn: null, color: null };
+  assert.deepEqual(withColour(read, DEFAULTS),
+    { settings: { ...read, colorOn: true, color: '#F44E3B' }, colourRead: false });
+});
+
+test('withColour keeps a colour the keyboard reported', () => {
+  const read = { effect: 2, brightness: 4, speed: 1, direction: 1, colorOn: false, color: '#00ff00' };
+  assert.deepEqual(withColour(read, DEFAULTS), { settings: read, colourRead: true });
 });

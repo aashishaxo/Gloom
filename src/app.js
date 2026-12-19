@@ -20,6 +20,13 @@
     return direction === 1 ? '1' : '0';
   }
 
+  // The keyboard's read reply sometimes lacks the colour (decodeLight gives null): show the
+  // default colour instead, and report it so the page can say so.
+  function withColour(read, defaults) {
+    if (read.color !== null) return { settings: read, colourRead: true };
+    return { settings: { ...read, colorOn: defaults.colorOn, color: defaults.color }, colourRead: false };
+  }
+
   const DIRECTION_LABELS = { 'left-right': ['Left', 'Right'], 'up-down': ['Up', 'Down'] };
 
   function init() {
@@ -112,10 +119,12 @@
       setConnected(true);
 
       try {
-        const current = await kb.read(link);
+        const { settings: current, colourRead } = withColour(await kb.read(link), kb.defaults);
         if (kb.effects.some((e) => e.value === current.effect)) {
           fill(current);
-          say('Connected. Showing the keyboard\'s current lighting.');
+          say(colourRead
+            ? 'Connected. Showing the keyboard\'s current lighting.'
+            : 'Connected. The keyboard did not report its colour, so the colour shown is ICTUS\'s default. Check it before you save.');
         } else {
           fill({ ...current, effect: kb.defaults.effect });
           say('Connected. The keyboard is on an effect ICTUS does not offer (such as per-key custom lighting); pick one to replace it.');
@@ -167,7 +176,7 @@
     });
   }
 
-  const api = { supportMessage, findCollection, directionOption };
+  const api = { supportMessage, findCollection, directionOption, withColour };
   (globalThis.ICTUS = globalThis.ICTUS || {}).app = api;
   if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', init);
   if (typeof module !== 'undefined') module.exports = api;

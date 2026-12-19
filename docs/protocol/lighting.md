@@ -55,12 +55,23 @@ Packet layout, first read from the app code, then **confirmed by capture on 2026
   H S V = `04 C1 F4`, exactly `floor(hue × 255 / 360)`, `floor(sat × 255)`, `floor(val × 255)`.
   The keyboard replies `AA 0B 01 00 00` followed by an echo of the 11 bytes (*guess:* `01` = OK).
 - **Read lighting**, command `0A` (10): reply `AA 0A 0B 00 00` + the same 11 bytes from byte 5.
-  So the page can show the keyboard's current lighting.
-- `<b12>`: the app's own slider/colour writes send `00`; the stored settings it writes back when
-  switching effect carry `08`. Meaning unknown; ICTUS sends `00`.
-- `<direction>`: the app sends `1` for effects without a direction setting (its arrow state
-  starts empty); stored factory settings hold `03`. The left/right arrows on Stream were not
-  pressed during the capture, so 0 = left / 1 = right still comes from the code only.
+  So the page can show the keyboard's current lighting. The vendor app reads it with the same
+  fixed positions (its `getLightConfig`). **Exception seen once (2026-12-19, ICTUS test):** after
+  ICTUS wrote Breathing `02 00 00 00 01 00 59 FF 3D`, the read reply was
+  `AA 0A 0A 00 00 01 00 02 00 00 00 FF 59 FF 3D 00`: field count `0A`, and one `FF` where the
+  colour flag and colour index belong, so H S V sit one byte early. Effect, brightness, speed and
+  direction were in place. ICTUS now reads the colour only from an 11-field reply and otherwise
+  shows its default colour with a note. Why the keyboard does this is not known yet.
+- Byte 11 of a `0A` reply is not always the stored colour flag: at app start it read `01` for
+  Spin, while the `16` read of Spin a few seconds later gave `00`.
+- `<b12>`: the app's code calls it `singleColorIndex` and its own writes (`setLightConfig`)
+  always send `00`; the stored settings it writes back when switching effect carry `08`. What
+  the index selects is unknown. ICTUS sends `00`, as the app does.
+- `<direction>`: the app's code sends `left || top ? 0 : 1`, with every arrow unpressed at
+  start, so effects without a direction setting always get `1`. ICTUS does the same since
+  2026-12-19 (it sent `0` before). Stored factory settings hold `03`. The left/right arrows on
+  Stream were not pressed during the capture, so 0 = left / 1 = right still comes from the code
+  only.
 - **Switch effect:** the app first reads that effect's stored settings (command `16`, 22:
   `06 16 00 00 00 01 00 <effect>`), then writes them back with the new effect. Confirmed: the
   keyboard remembers brightness, speed, direction and colour **per effect** (effect 10's speed 4

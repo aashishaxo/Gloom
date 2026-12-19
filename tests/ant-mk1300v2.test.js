@@ -60,6 +60,14 @@ test('encodeLight clamps', () => {
   assert.equal(data[10], 1);
 });
 
+test('encodeLight sends direction 1 for effects without a direction, like the vendor app', () => {
+  for (const effect of kb.effects.filter((e) => !e.direction)) {
+    assert.equal(kb.encodeLight({ ...kb.defaults, effect: effect.value, direction: 0 })[10], 1, effect.name);
+  }
+  assert.equal(kb.encodeLight({ ...kb.defaults, effect: 5, direction: 0 })[10], 0, 'Stream keeps its choice');
+  assert.equal(kb.encodeLight({ ...kb.defaults, effect: 7, direction: 0 })[10], 0, 'Wave keeps its choice');
+});
+
 test('encodeLight rejects', () => {
   assert.throws(() => kb.encodeLight({ ...kb.defaults, effect: 16 }), RangeError);
   assert.throws(() => kb.encodeLight({ ...kb.defaults, effect: 99 }), RangeError);
@@ -84,6 +92,14 @@ test('encodeReadLight is command 0A and nothing else', () => {
 test('decodeLight reads bytes 7-15', () => {
   assert.deepEqual(kb.decodeLight(lightReply()),
     { effect: 7, brightness: 4, speed: 2, direction: 0, colorOn: true, color: '#ff0000' });
+});
+
+// Seen 2026-12-19 after ICTUS wrote Breathing `02 00 00 00 01 00 59 ff 3d`: the keyboard answered
+// the read with length 0A and `ff` where the colour flag and colour index belong.
+test('decodeLight leaves the colour unknown when the reply is not the 11-byte layout', () => {
+  const short = fromHex('aa0a0a00000100020000' + '00ff59ff3d00'.padEnd(108, '0'));
+  assert.deepEqual(kb.decodeLight(short),
+    { effect: 2, brightness: 0, speed: 0, direction: 0, colorOn: null, color: null });
 });
 
 test('isUnsolicited', () => {
