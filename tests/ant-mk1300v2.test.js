@@ -8,12 +8,22 @@ const { FakeDevice } = require('./fake-device.js');
 const bytes = (data, from, to) => Array.from(data.subarray(from, to));
 const zeros = (n) => new Array(n).fill(0);
 
-// A read reply as laid out in the vendor app's code: the 11 lighting fields start at byte 5.
-// Bytes 0-4 are left zero because their real content is not known yet.
-function lightReply() {
+const FIXTURE = require('./fixtures/mk1300v2-lighting.json');
+const fromHex = (hex) => Uint8Array.from(hex.match(/../g), (b) => parseInt(b, 16));
+
+// A reply as captured: AA <command> 0B 00 00, then the 11 lighting fields from byte 5.
+function lightReply(command = 0x0A) {
   const reply = new Uint8Array(64);
+  reply.set([0xAA, command, 0x0B, 0x00, 0x00]);
   reply.set([0x01, 0x00, 0x07, 0x04, 0x02, 0x00, 0x01, 0x00, 0x00, 0xFF, 0xFF], 5);
   return reply;
+}
+
+// FakeDevice answering every command like the keyboard: AA + the command's own number.
+function keyboardLike() {
+  const fake = new FakeDevice();
+  fake.onSend = (report) => fake.reply(Array.from(lightReply(report.data[1])));
+  return fake;
 }
 
 test('hexToHsvBytes converts pure colours', () => {
@@ -81,9 +91,50 @@ test('isUnsolicited', () => {
   assert.equal(kb.isUnsolicited(Uint8Array.from([0x06, 0x0A, 0x00])), false);
 });
 
-test('read and apply use one request each', async () => {
+test('decodeLight reads the captured start-up reply', () => {
+  const startup = FIXTURE.find((e) => e.note === 'read lighting at app start');
+  assert.deepEqual(kb.decodeLight(fromHex(startup.reply)),
+    { effect: 3, brightness: 4, speed: 2, direction: 3, colorOn: true, color: '#3c0000' });
+});
+
+test('fixture: captured packets pass the allow-list', () => {
+  const ours = FIXTURE.filter((e) => [0x0A, 0x0B].includes(fromHex(e.sent)[1]));
+  assert.ok(ours.length > 40, `expected the capture's 0A/0B packets, got ${ours.length}`);
+  for (const e of ours) {
+    assert.equal(isAllowed(kb.rules, { kind: 'output', reportId: 0, data: fromHex(e.sent) }), true, e.sent.slice(0, 32));
+  }
+});
+
+test('fixture: encodeLight(expect) matches captured bytes', () => {
+  const labelled = FIXTURE.filter((e) => e.expect);
+  assert.equal(labelled.length, 5);
+  for (const e of labelled) {
+    const sent = fromHex(e.sent);
+    const ours = kb.encodeLight(e.expect);
+    assert.deepEqual(bytes(ours, 0, 13), bytes(sent, 0, 13), e.note);
+    for (let i = 13; i < 16; i++) assert.ok(Math.abs(ours[i] - sent[i]) <= 3, `${e.note}: byte ${i}`);
+    assert.deepEqual(bytes(ours, 16, 64), bytes(sent, 16, 64), e.note);
+  }
+});
+
+test('read rejects a reply to another command', async () => {
   const fake = new FakeDevice();
-  fake.onSend = () => fake.reply(Array.from(lightReply()));
+  fake.onSend = () => fake.reply(Array.from(lightReply(0x0B)));
+  const link = new HidLink(fake, { rules: kb.rules, isUnsolicited: kb.isUnsolicited });
+  await link.open();
+  await assert.rejects(kb.read(link), /reply/i);
+});
+
+test('apply rejects a reply to another command', async () => {
+  const fake = new FakeDevice();
+  fake.onSend = () => fake.reply(Array.from(lightReply(0x0A)));
+  const link = new HidLink(fake, { rules: kb.rules, isUnsolicited: kb.isUnsolicited });
+  await link.open();
+  await assert.rejects(kb.apply(link, kb.defaults), /reply/i);
+});
+
+test('read and apply use one request each', async () => {
+  const fake = keyboardLike();
   const link = new HidLink(fake, { rules: kb.rules, isUnsolicited: kb.isUnsolicited });
   await link.open();
 

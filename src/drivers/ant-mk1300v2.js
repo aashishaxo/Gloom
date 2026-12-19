@@ -119,13 +119,23 @@
     return data[0] === 0xAA && data[1] === 0xFA;
   }
 
-  async function read(link) {
-    const reply = await link.request({ kind: 'output', reportId: 0, data: encodeReadLight() });
-    return decodeLight(reply);
+  // The keyboard answers every command with AA followed by that command's number (seen in capture).
+  function expectReply(reply, command) {
+    if (reply[0] !== 0xAA || reply[1] !== command) {
+      const head = Array.from(reply.subarray(0, 4), (b) => b.toString(16).padStart(2, '0')).join(' ');
+      throw new Error(`Unexpected reply from the keyboard (${head} …) to command ${command.toString(16)}`);
+    }
+    return reply;
   }
 
-  function apply(link, settings) {
-    return link.request({ kind: 'output', reportId: 0, data: encodeLight(settings) });
+  async function read(link) {
+    const reply = await link.request({ kind: 'output', reportId: 0, data: encodeReadLight() });
+    return decodeLight(expectReply(reply, CMD_READ_LIGHT));
+  }
+
+  async function apply(link, settings) {
+    const reply = await link.request({ kind: 'output', reportId: 0, data: encodeLight(settings) });
+    return expectReply(reply, CMD_WRITE_LIGHT);
   }
 
   const api = {
