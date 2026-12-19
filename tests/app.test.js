@@ -1,7 +1,10 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { supportMessage, findCollection, withColour } = require('../src/app.js');
+const { supportMessage, findCollection, withColour, connectSettings } = require('../src/app.js');
+const { HidLink } = require('../src/hid.js');
+const kb = require('../src/drivers/ant-mk1300v2.js');
+const { FakeDevice } = require('./fake-device.js');
 
 // Collection objects shaped like WebHID's HIDCollectionInfo.
 function collection(usagePage, usage) {
@@ -46,4 +49,37 @@ test('withColour fills an unread colour from the defaults and says so', () => {
 test('withColour keeps a colour the keyboard reported', () => {
   const read = { effect: 2, brightness: 4, speed: 1, direction: 1, colorOn: false, color: '#00ff00' };
   assert.deepEqual(withColour(read, DEFAULTS), { settings: read, colourRead: true });
+});
+
+// A pretend keyboard: 0A says which effect is on; 16 returns the asked effect's own record.
+async function keyboardOn(currentEffect) {
+  const fake = new FakeDevice();
+  fake.onSend = (report) => {
+    const d = report.data;
+    const reply = new Uint8Array(64);
+    const effect = d[1] === 0x16 ? d[7] : currentEffect;
+    reply.set([0xAA, d[1], 0x0B, 0x00, 0x00, 0x01, 0x00, effect, effect === 1 ? 2 : 4, effect === 1 ? 1 : 3, 0x01, 0x01, 0x00, 0x55, 0xFF, 0xFF]);
+    fake.reply(Array.from(reply));
+  };
+  const link = new HidLink(fake, { rules: kb.rules, isUnsolicited: kb.isUnsolicited });
+  await link.open();
+  return { fake, link };
+}
+
+test('connectSettings shows the current effect with its own saved settings', async () => {
+  const { fake, link } = await keyboardOn(2);
+  const result = await connectSettings(kb, link);
+  assert.equal(result.offered, true);
+  assert.equal(result.colourRead, true);
+  assert.deepEqual(result.settings, { effect: 2, brightness: 4, speed: 3, direction: 1, colorOn: true, color: '#00ff00' });
+  assert.deepEqual(fake.sent.map((r) => [r.data[1], r.data[7]]), [[0x0A, 0], [0x16, 2]]);
+});
+
+// Per-key custom lighting (16) is not offered: the form must not mix its values into Static.
+test('connectSettings loads Static\'s own settings when the keyboard is on an effect ICTUS does not offer', async () => {
+  const { fake, link } = await keyboardOn(16);
+  const result = await connectSettings(kb, link);
+  assert.equal(result.offered, false);
+  assert.deepEqual(result.settings, { effect: 1, brightness: 2, speed: 1, direction: 1, colorOn: true, color: '#00ff00' });
+  assert.deepEqual(fake.sent.map((r) => [r.data[1], r.data[7]]), [[0x0A, 0], [0x16, 1]]);
 });

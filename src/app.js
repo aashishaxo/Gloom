@@ -22,6 +22,16 @@
     return { settings: { ...read, colorOn: defaults.colorOn, color: defaults.color }, colourRead: false };
   }
 
+  // What Connect shows: the keyboard's current effect with its own saved settings. On an effect
+  // ICTUS does not offer (per-key custom lighting), Static's own settings instead, so a Save never
+  // writes one effect with another effect's values.
+  async function connectSettings(kb, link) {
+    let read = await kb.readCurrent(link);
+    const offered = kb.effects.some((e) => e.value === read.effect);
+    if (!offered) read = await kb.readEffect(link, kb.defaults.effect);
+    return { ...withColour(read, kb.defaults), offered };
+  }
+
   function init() {
     const ICTUS = globalThis.ICTUS;
     const kb = ICTUS.drivers.mk1300v2;
@@ -115,16 +125,12 @@
       setConnected(true);
 
       try {
-        const { settings: current, colourRead } = withColour(await kb.readCurrent(link), kb.defaults);
-        if (kb.effects.some((e) => e.value === current.effect)) {
-          fill(current);
-          say(colourRead
-            ? 'Connected. Showing the keyboard\'s current lighting.'
-            : 'Connected. The keyboard did not report its colour, so the colour shown is ICTUS\'s default. Check it before you save.');
-        } else {
-          fill({ ...current, effect: kb.defaults.effect });
-          say('Connected. The keyboard is on an effect ICTUS does not offer (such as per-key custom lighting); pick one to replace it.');
-        }
+        const { settings: current, colourRead, offered } = await connectSettings(kb, link);
+        fill(current);
+        const colourNote = colourRead ? '' : ' The keyboard did not report its colour, so the colour shown is ICTUS\'s default. Check it before you save.';
+        say(offered
+          ? `Connected. Showing the keyboard's current lighting.${colourNote}`
+          : `Connected. The keyboard is on an effect ICTUS does not offer (such as per-key custom lighting), so this shows ${currentEffect().name}'s saved settings. Saving switches to it.${colourNote}`);
       } catch (error) {
         fill(kb.defaults);
         say(`Connected, but the current lighting could not be read (${error.message}). Showing defaults.`);
@@ -195,7 +201,7 @@
     });
   }
 
-  const api = { supportMessage, findCollection, withColour };
+  const api = { supportMessage, findCollection, withColour, connectSettings };
   (globalThis.ICTUS = globalThis.ICTUS || {}).app = api;
   if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', init);
   if (typeof module !== 'undefined') module.exports = api;
