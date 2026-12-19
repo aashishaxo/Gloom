@@ -35,32 +35,44 @@ English names from the app's English language table.
 
 - **Brightness:** slider 0–4. **Speed:** slider 0–4. App default brightness 3, speed 1.
 - **Colour:** full colour picker, sent as HSV with each channel scaled to 0–255. A "Color"
-  checkbox switches the chosen colour on or off (probably off = the effect's built-in rainbow;
-  **unconfirmed**).
+  checkbox sets the colour flag (byte 11) on or off; what "off" looks like on each effect
+  (probably the built-in rainbow) is still to be seen on the keyboard.
 - **Preset swatches** in the picker: `#F44E3B`, `#00FE2F`, `#1481FE`, `#1481FE` (listed twice in
   the app), `#080CFE`, `#FE00E9`, `#FE2408`.
 - **Applied live:** the app sends the change as soon as a control is released; there is no
   separate save step in the lighting panel.
 
-Packet layout as read from the app code (**unconfirmed** until captured):
+Packet layout, first read from the app code, then **confirmed by capture on 2026-12-19**
+(`captures/mk1300-lighting.pcap`, not in git; the 64-byte exchanges are in
+`tests/fixtures/mk1300v2-lighting.json`):
 
 - Every command is one 64-byte **output report with no report ID** on the `0xFF00`/`2`
-  collection (matches what phase 0 saw): byte 0 = `0x06`, byte 1 = command, then the
-  command's bytes, zero-padded to 64. The app sends one command at a time and waits for the
-  keyboard's 64-byte input report in reply; for lighting, the data starts at reply byte 5.
-- Example, what the capture of a lighting change should show:
-  `06 0B 0B 00 00 01 00 <effect> <brightness> <speed> <direction> <colour flag> 00 <H> <S> <V>`
-  then zeros.
-- The keyboard also sends an unprompted input report starting `AA FA` that the app treats as a
-  lighting update (probably when lighting is changed with Fn keys). So the page can follow
-  changes made on the keyboard itself.
-- Read current lighting: command `10`. The device answers, so the page can show current
-  settings.
-- Write lighting: command `11` with 11 bytes: type (1), 0, effect, brightness, speed, direction,
-  colour flag, 0, H, S, V. The colour flag is forced to 0 for effect 0.
-- Switch effect: the app first asks the device for that effect's stored settings (command `22`),
-  then writes them back with the new effect. So the keyboard appears to remember brightness,
-  speed and colour **per effect**.
+  collection, sent on interrupt endpoint 3 OUT: byte 0 = `0x06`, byte 1 = command, then the
+  command's bytes, zero-padded to 64. The app sends one command at a time; the keyboard
+  answers each with a 64-byte input report on endpoint 3 IN that starts `AA <command>`.
+- **Write lighting**, command `0B` (11): `06 0B 0B 00 00 01 00 <effect> <brightness> <speed>
+  <direction> <colour flag> <b12> <H> <S> <V>`, then zeros. Confirmed with the preset `#F44E3B`:
+  H S V = `04 C1 F4`, exactly `floor(hue × 255 / 360)`, `floor(sat × 255)`, `floor(val × 255)`.
+  The keyboard replies `AA 0B 01 00 00` followed by an echo of the 11 bytes (*guess:* `01` = OK).
+- **Read lighting**, command `0A` (10): reply `AA 0A 0B 00 00` + the same 11 bytes from byte 5.
+  So the page can show the keyboard's current lighting.
+- `<b12>`: the app's own slider/colour writes send `00`; the stored settings it writes back when
+  switching effect carry `08`. Meaning unknown; ICTUS sends `00`.
+- `<direction>`: the app sends `1` for effects without a direction setting (its arrow state
+  starts empty); stored factory settings hold `03`. The left/right arrows on Stream were not
+  pressed during the capture, so 0 = left / 1 = right still comes from the code only.
+- **Switch effect:** the app first reads that effect's stored settings (command `16`, 22:
+  `06 16 00 00 00 01 00 <effect>`), then writes them back with the new effect. Confirmed: the
+  keyboard remembers brightness, speed, direction and colour **per effect** (effect 10's speed 4
+  and effect 2's brightness were still there when switched back to).
+- The colour flag is `0` for effect 0. With the flag `0` the app still sends its last colour.
+- **Unprompted reports** starting `AA FA` (from the code: lighting changed on the keyboard):
+  none happened during the capture.
+- **Other commands at app start** (read-only as far as seen, none needed for lighting yet):
+  `05` device info (reply holds `9C FE`, the product ID), `08` ×9 key map reads (replies hold
+  key codes, for button remapping later), `13` ×7 (all-zero replies; *guess:* macros), `0C`
+  ×74 (*guess:* per-key custom colours). ICTUS sends `0A` without `05` first; if the keyboard
+  ever ignores that, add the observed `05` before it.
 
 ## Mouse: Cosmic Byte Orcus (`30FA:1440`)
 
