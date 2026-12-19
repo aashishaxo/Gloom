@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { supportMessage, findCollection, withColour, connectSettings } = require('../src/app.js');
+const { supportMessage, findCollection, withColour, connectSettings, controlState, isDirty } = require('../src/app.js');
 const { HidLink } = require('../src/hid.js');
 const kb = require('../src/drivers/ant-mk1300v2.js');
 const { FakeDevice } = require('./fake-device.js');
@@ -82,4 +82,39 @@ test('connectSettings loads Static\'s own settings when the keyboard is on an ef
   assert.equal(result.offered, false);
   assert.deepEqual(result.settings, { effect: 1, brightness: 2, speed: 1, direction: 1, colorOn: true, color: '#00ff00' });
   assert.deepEqual(fake.sent.map((r) => [r.data[1], r.data[7]]), [[0x0A, 0], [0x16, 1]]);
+});
+
+const at = (effect, extra = {}) => ({ ...kb.defaults, effect, ...extra });
+
+test('controlState greys out what an effect has no setting for, with a note', () => {
+  assert.deepEqual(controlState(kb, at(0)), {
+    brightness: { on: false, note: 'Off has no brightness setting.' },
+    speed: { on: false, note: 'Off has no speed setting.' },
+    colour: { on: false, note: 'Off has no colour setting.' },
+  });
+  assert.deepEqual(controlState(kb, at(1)).speed, { on: false, note: 'Static has no speed setting.' });
+  assert.deepEqual(controlState(kb, at(10)).colour, { on: false, note: 'Meteor has no colour setting.' });
+  assert.deepEqual(controlState(kb, at(5)), {
+    brightness: { on: true, note: '' }, speed: { on: true, note: '' }, colour: { on: true, note: '' },
+  });
+});
+
+test('controlState greys out Breathing brightness only while its colour is on', () => {
+  assert.deepEqual(controlState(kb, at(2, { colorOn: true })).brightness,
+    { on: false, note: 'With a colour chosen, Breathing ignores brightness. Turn off Use this colour to change it.' });
+  assert.deepEqual(controlState(kb, at(2, { colorOn: false })).brightness, { on: true, note: '' });
+});
+
+test('isDirty compares the bytes Save would send with what the keyboard holds', () => {
+  const held = at(2, { brightness: 3, colorOn: false });
+  assert.equal(isDirty(kb, held, { ...held }), false);
+  assert.equal(isDirty(kb, held, { ...held, brightness: 1 }), true);
+  assert.equal(isDirty(kb, held, { ...held, effect: 5 }), true);
+  // A colour change on an effect without a colour setting sends the same flag, so nothing to save.
+  assert.equal(isDirty(kb, at(10, { colorOn: false }), at(10, { colorOn: true })), false);
+});
+
+test('isDirty: nothing to save before Connect; always something when the keyboard holds an effect ICTUS cannot show', () => {
+  assert.equal(isDirty(kb, null, null), false);
+  assert.equal(isDirty(kb, null, at(1)), true);
 });

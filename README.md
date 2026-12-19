@@ -29,7 +29,8 @@ USB protocol, so both are being worked out here.
 - The page uses [WebHID](https://developer.chrome.com/docs/capabilities/hid), which Firefox
   and Safari do not support.
 - You connect each device with the browser's own device picker, change settings, and press
-  **Save to device**.
+  **Save to keyboard**. The page shows a drawing of the keyboard with the chosen lighting
+  before anything is saved.
 - Settings are written to the device's own memory, so they stay after the page is closed and
   after a restart (checked for the keyboard's lighting on 2026-12-19).
 - Nothing is installed and nothing runs in the background.

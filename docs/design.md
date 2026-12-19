@@ -199,10 +199,15 @@ verified on both devices, so there is always a way back.
 
 One screen, two device cards side by side (keyboard, mouse), each with a Connect button and
 status. Tabs per device: **Lighting**, **Buttons**, **Performance** (mouse: DPI, polling).
-A **Sync lighting** toggle above both cards. A **Save to device** button per card (nothing is
+A **Sync lighting** toggle above both cards. A **Save** button per device (nothing is
 written until it is pressed), **Profiles** (save/load/export JSON). Clear errors when the browser
 lacks WebHID, the device is unplugged or a write fails. Visual design: mockup in `D:\extra`
 first, shown to the user with screenshots before building it out.
+
+**Keyboard page (2026-12-19):** built from the approved mockup (`D:\extra\ictus-mockup`, brief
+`ICTUS-ui-brief.md`): a drawing of the keyboard lit with the chosen effect (ICTUS's own
+approximation, labelled as such), the controls, and the bytes Save will send. Fonts are local
+(Manrope and JetBrains Mono, SIL Open Font License, in `fonts/`).
 
 ## Left to the builder
 

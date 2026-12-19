@@ -2,70 +2,119 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ICTUS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ICTUS: lighting for the Ant Esports MK1300 V2</title>
+<meta name="description" content="Pick the MK1300 V2 keyboard's built-in lighting effect, colour, brightness and speed, preview it, and save it to the keyboard.">
+<meta name="theme-color" content="#dedad3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0a0a'/%3E%3Crect x='13' y='7' width='6' height='18' rx='1' fill='%23dedad3'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
-<main>
-  <header>
-    <h1>ICTUS</h1>
-    <p class="lede">Lighting for your keyboard, saved on the keyboard itself.</p>
-  </header>
+<header class="bar">
+  <div class="wrap bar__inner">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <span class="wordmark">ICTUS</span>
+    <nav class="devices" aria-label="Devices">
+      <a class="devices__item" href="#top" aria-current="page">Keyboard</a>
+      <span class="devices__item devices__item--off" aria-disabled="true">Mouse <span class="devices__note">Not supported yet</span></span>
+    </nav>
+    <p class="conn" data-state="idle"><span class="dot" aria-hidden="true"></span><span id="conn-text">Not connected</span></p>
+  </div>
+</header>
 
-  <p id="support" class="notice" hidden></p>
-
-  <section class="card" aria-labelledby="kb-title">
-    <div class="card-head">
-      <h2 id="kb-title">Keyboard <span class="model">Ant Esports MK1300 V2</span></h2>
-      <button id="kb-connect" type="button">Connect</button>
+<main id="top" class="wrap">
+  <section class="stage" aria-labelledby="title">
+    <div class="stage__head">
+      <div class="stage__title">
+        <h1 id="title">Lighting for the MK1300 V2</h1>
+        <p class="spec"><span class="nw">Ant Esports keyboard</span> <span aria-hidden="true">·</span> <span class="nw">104 keys</span> <span aria-hidden="true">·</span> <span class="nw">USB 36AE:FE9C</span></p>
+      </div>
+      <div class="stage__tools">
+        <p class="note" id="preview-note">Preview drawn by ICTUS. The keyboard's own animation may differ.</p>
+        <button class="btn btn--secondary btn--sm" id="pause" type="button" aria-pressed="false" disabled>Pause preview</button>
+      </div>
     </div>
-    <p id="kb-status" class="status" role="status" aria-live="polite">Not connected.</p>
 
-    <form id="kb-form" class="controls" autocomplete="off">
-      <fieldset id="kb-fields" disabled>
-        <legend>Lighting</legend>
-
-        <label class="row" for="kb-effect">
-          <span>Effect</span>
-          <select id="kb-effect"></select>
-        </label>
-
-        <label class="row" for="kb-brightness" data-flag="brightness">
-          <span>Brightness</span>
-          <input id="kb-brightness" type="range" min="0" max="4" step="1" aria-describedby="kb-brightness-note">
-          <output id="kb-brightness-out" for="kb-brightness"></output>
-        </label>
-        <p id="kb-brightness-note" class="row-note" hidden>With a colour chosen, the keyboard ignores
-          brightness on Breathing. Untick <strong>Use this colour</strong> to change it.</p>
-
-        <label class="row" for="kb-speed" data-flag="speed">
-          <span>Speed</span>
-          <input id="kb-speed" type="range" min="0" max="4" step="1">
-          <output id="kb-speed-out" for="kb-speed"></output>
-        </label>
-
-        <div class="row" data-flag="color">
-          <span>Colour</span>
-          <label class="inline" for="kb-color-on">
-            <input id="kb-color-on" type="checkbox"> Use this colour
-          </label>
-          <input id="kb-color" type="color" aria-label="Colour">
-        </div>
-      </fieldset>
-
-      <button id="kb-save" type="submit" disabled>Save to device</button>
-    </form>
+    <div class="stage__frame">
+      <div class="kb" id="kb" role="img" aria-label="Drawing of the MK1300 V2. Not connected."></div>
+      <div class="connect" id="connect-panel">
+        <p class="connect__lead" id="connect-lead">Connect your MK1300 V2 to read the lighting it has now.</p>
+        <button class="btn btn--primary" id="connect" type="button">Connect keyboard</button>
+        <p class="connect__hint" id="connect-hint">In the browser's list, pick “Gaming Keyboard”. Close the Ant Esports app first.</p>
+      </div>
+    </div>
+    <div class="dim" aria-hidden="true"><span>Full-size layout, 104 keys</span></div>
   </section>
 
-  <footer>
-    <p>Nothing is written to the keyboard until you press <strong>Save to device</strong>.
-      Close the vendor's keyboard app while using ICTUS.</p>
-  </footer>
+  <form class="panel" id="form" autocomplete="off" aria-labelledby="panel-title">
+    <h2 class="sr" id="panel-title">Lighting settings</h2>
+    <fieldset class="panel__all" id="fields" disabled>
+      <fieldset class="group group--effect">
+        <legend class="group__label">Effect</legend>
+        <div class="effects" id="effects"></div>
+      </fieldset>
+
+      <div class="panel__col">
+        <fieldset class="group" id="g-brightness">
+          <legend class="group__label">Brightness <span class="group__value" id="v-brightness"></span></legend>
+          <div class="meter" id="brightness"></div>
+          <p class="group__off" id="n-brightness"></p>
+        </fieldset>
+        <fieldset class="group" id="g-speed">
+          <legend class="group__label">Speed <span class="group__value" id="v-speed"></span></legend>
+          <div class="meter" id="speed"></div>
+          <p class="group__off" id="n-speed"></p>
+        </fieldset>
+      </div>
+
+      <fieldset class="group group--colour" id="g-colour">
+        <legend class="group__label">Colour <span class="group__value" id="v-colour"></span></legend>
+        <div class="colour" id="colour-body">
+          <label class="switch">
+            <input type="checkbox" id="color-on" role="switch">
+            <span class="switch__track" aria-hidden="true"></span>
+            <span>Use this colour</span>
+          </label>
+          <div class="swatches" id="swatches" role="radiogroup" aria-label="Preset colours"></div>
+          <label class="custom">
+            <input type="color" id="custom" value="#f44e3b">
+            <span>Custom colour</span>
+          </label>
+        </div>
+        <p class="group__off" id="n-colour"></p>
+      </fieldset>
+    </fieldset>
+
+    <div class="save">
+      <p class="status" data-state="idle" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="status-text">Not connected.</span></p>
+      <div class="btn-row">
+        <button class="btn btn--secondary" id="discard" type="button" disabled>Discard changes</button>
+        <button class="btn btn--primary" id="save" type="submit" disabled>Save to keyboard</button>
+      </div>
+    </div>
+
+    <details class="bytes" id="bytes">
+      <summary class="bytes__summary">
+        <span class="bytes__title">Bytes Save will send</span>
+        <code class="bytes__inline" id="bytes-inline"></code>
+        <span class="bytes__rest">+ 48 zero bytes</span>
+      </summary>
+      <ol class="bytes__grid" id="bytes-grid" aria-label="All 64 bytes of the report"></ol>
+      <p class="bytes__reply"><span class="bytes__title">Keyboard's last reply</span> <code id="reply">None yet. The keyboard answers each save with a line that starts AA 0B.</code></p>
+    </details>
+  </form>
 </main>
+
+<footer class="wrap foot">
+  <p>Nothing is written to the keyboard until you press Save to keyboard.</p>
+  <p>ICTUS is an independent project, not made or endorsed by Ant Esports. Fonts: Manrope and JetBrains Mono, SIL Open Font License.</p>
+</footer>
 
 <script src="src/hid.js"></script>
 <script src="src/drivers/ant-mk1300v2.js"></script>
+<script src="src/layout.js"></script>
+<script src="src/effects.js"></script>
+<script src="src/preview.js"></script>
 <script src="src/app.js"></script>
 </body>
 </html>
