@@ -375,9 +375,11 @@ test('setKeyColours sends one 14 per write and counts confirmations', async () =
   const link = new HidLink(fake, { rules: kb.rules, isUnsolicited: kb.isUnsolicited });
   await link.open();
   const confirmed = [];
+  const replies = [];
   const writes = [{ index: 0, colour: '#ff0000' }, { index: 64, colour: '#080cfe' }];
-  assert.equal(await kb.setKeyColours(link, writes, (w) => confirmed.push(w.index)), 2);
+  assert.equal(await kb.setKeyColours(link, writes, (w, reply) => { confirmed.push(w.index); replies.push(bytes(reply, 0, 4)); }), 2);
   assert.deepEqual(confirmed, [0, 64]);
+  assert.deepEqual(replies, [[0xAA, 0x14, 0x01, 0x00], [0xAA, 0x14, 0x01, 0xC0]]);
   assert.deepEqual(fake.sent.map((r) => bytes(r.data, 0, 11)), [
     [0x06, 0x14, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x00],
     [0x06, 0x14, 0x03, 0xC0, 0x00, 0x00, 0x00, 0x00, 0x08, 0x0C, 0xFE],

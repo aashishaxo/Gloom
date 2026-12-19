@@ -118,6 +118,9 @@
   const PRESETS = ['#F44E3B', '#00FE2F', '#1481FE', '#080CFE', '#FE00E9', '#FE2408'];
   const PRESET_NAMES = ['Red-orange', 'Green', 'Sky blue', 'Blue', 'Magenta', 'Red'];
   const BYTE_LABELS = { 0: 'Prefix', 1: 'Command', 2: 'Length', 5: 'Type', 7: 'Effect', 8: 'Brightness', 9: 'Speed', 10: 'Direction', 11: 'Colour', 12: 'Colour index', 13: 'Hue', 14: 'Saturation', 15: 'Value' };
+  const KEY_BYTE_LABELS = { 0: 'Prefix', 1: 'Command', 2: 'Length', 3: 'Key ×3', 4: 'Key ×3 (high)', 8: 'Red', 9: 'Green', 10: 'Blue' };
+  const PAINT_LABEL = 'Key colours. Arrow keys move between keys; Space paints the key with the chosen colour.';
+  const OFF = '#000000';
   const NOT_REPORTED = ' The keyboard did not report its colour, so the colour shown is ICTUS\'s default. Check it before you save.';
 
   function init() {
@@ -132,11 +135,16 @@
     let device = null;
     let link = null;
     let held = null; // what the keyboard holds: read on Connect, then each confirmed save
-    let shown = null; // what the page shows and Save would send
+    let shown = null; // what the page shows and Save would send; shown.keys: one colour per grid number
+    let storedKeys = null; // the keys' colours on the keyboard: read on Connect, then each confirmed key
+    let brush = PRESETS[0].toLowerCase(); // the colour Custom lighting paints with
     let lastBytes = null;
     let generation = 0; // bumped by Connect, an effect pick, Discard and a disconnect: older replies are dropped
     let busy = 0; // reads and saves in flight; Save and Discard wait for them
     const preview = new ICTUS.Preview($('kb'), ICTUS.layouts.mk1300v2);
+    const blankKeys = () => new Array(kb.KEY_SLOTS).fill(OFF);
+    const dirty = () => isDirty(kb, held, shown, storedKeys);
+    const perKey = () => !!shown && effectOf(shown.effect).perKey;
 
     function setStatus(state, text) {
       document.querySelector('.status').dataset.state = state;
@@ -145,14 +153,15 @@
 
     // Every change to what the page shows goes through here, so a speed that leaves the keys
     // dark is never shown; returns fitSpeed's note ('' when nothing was changed).
+    // The key colours travel with every change: from `settings` when it has them, else what is shown.
     function show(settings) {
       const fit = fitSpeed(kb, settings);
-      shown = fit.settings;
+      shown = { ...fit.settings, keys: settings.keys || (shown && shown.keys) || storedKeys || blankKeys() };
       return fit.note;
     }
 
     function settledStatus() {
-      if (isDirty(kb, held, shown)) setStatus('dirty', 'Unsaved changes. The keyboard still shows its old lighting.');
+      if (dirty()) setStatus('dirty', 'Unsaved changes. The keyboard still shows its old lighting.');
       else setStatus('idle', 'Showing the lighting the keyboard has now.');
     }
 
@@ -174,10 +183,14 @@
       PRESETS.forEach((hex, i) => {
         $('swatches').appendChild(radio('preset', hex, `<span class="sw" style="--c:${hex}"></span><span class="sr">${PRESET_NAMES[i]} ${hex}</span>`, 'swatch'));
       });
+      const off = radio('preset', OFF, '<span class="sw"></span><span class="sr">Off (key dark)</span>', 'swatch swatch--off');
+      off.id = 'swatch-off';
+      off.hidden = true; // Custom lighting only
+      $('swatches').appendChild(off);
       for (let i = 0; i < 64; i++) {
         const li = document.createElement('li');
-        li.className = 'byte' + (BYTE_LABELS[i] ? ' byte--named' : '');
-        li.innerHTML = `<code>00</code>${BYTE_LABELS[i] ? `<span>${BYTE_LABELS[i]}</span>` : ''}`;
+        li.className = 'byte';
+        li.innerHTML = '<code>00</code><span></span>';
         $('bytes-grid').appendChild(li);
       }
     }
@@ -188,7 +201,7 @@
     }
 
     function updateButtons() {
-      const changed = isDirty(kb, held, shown);
+      const changed = dirty();
       $('save').disabled = !link || busy > 0 || !changed;
       $('discard').disabled = !held || busy > 0 || !changed;
     }
@@ -212,25 +225,45 @@
         $(`n-${name}`).textContent = note;
       }
 
+      // In Custom lighting the colour panel is the brush: Off and Fill all keys join it, and the
+      // Use this colour switch goes (the keys carry their own colours).
+      const painting = !!e.perKey;
+      $('colour-body').classList.toggle('is-perkey', painting);
+      $('color-on').closest('.switch').hidden = painting;
+      $('swatch-off').hidden = !painting;
+      $('fill-all').hidden = !painting;
+      const current = painting ? brush : shown.color;
       $('color-on').checked = shown.colorOn;
-      $('colour-body').classList.toggle('is-muted', !shown.colorOn);
-      const preset = PRESETS.find((p) => sameColour(p, shown.color));
+      $('colour-body').classList.toggle('is-muted', !painting && !shown.colorOn);
+      const preset = painting
+        ? [...PRESETS, OFF].find((p) => p.toLowerCase() === brush)
+        : PRESETS.find((p) => sameColour(p, shown.color));
       check('preset', preset || 'none');
-      $('custom').value = shown.color.toLowerCase();
+      if (current !== OFF) $('custom').value = current.toLowerCase();
       $('custom').closest('.custom').classList.toggle('is-on', !preset);
-      $('v-colour').textContent = e.color ? (shown.colorOn ? shown.color.toUpperCase() : 'Off') : '';
+      if (painting) $('v-colour').textContent = brush === OFF ? 'Off' : brush.toUpperCase();
+      else $('v-colour').textContent = e.color ? (shown.colorOn ? shown.color.toUpperCase() : 'Off') : '';
 
       renderBytes();
       const colourText = e.color ? (shown.colorOn ? ` in ${shown.color.toUpperCase()}` : ', colour off') : '';
-      $('kb').setAttribute('aria-label', `Preview of ${e.name}${colourText}${controls.brightness.on ? `, brightness ${shown.brightness} of 4` : ''}${e.speed ? `, speed ${shown.speed} of 4` : ''}.`);
+      const paintable = painting && !!link;
+      $('kb').setAttribute('aria-label', paintable ? PAINT_LABEL : `Preview of ${e.name}${colourText}${controls.brightness.on ? `, brightness ${shown.brightness} of 4` : ''}${e.speed ? `, speed ${shown.speed} of 4` : ''}.`);
+      preview.setPaintMode(paintable, paintKey);
       preview.setSettings(shown);
       updateButtons();
     }
 
+    // The first packet Save will send (the lighting write when nothing is pending) and how many follow.
     function renderBytes() {
-      const bytes = kb.encodeLight(shown);
+      const packets = packetsToSend(kb, held, shown, storedKeys);
+      const bytes = packets[0] || kb.encodeLight(shown);
+      const labels = bytes[1] === 0x14 ? KEY_BYTE_LABELS : BYTE_LABELS;
+      const more = packets.length - 1;
       $('bytes-inline').textContent = Array.from(bytes.subarray(0, 16), hex2).join(' ');
+      $('bytes-rest').textContent = more > 0 ? `+ 48 zero bytes, then ${more} more packet${more === 1 ? '' : 's'}` : '+ 48 zero bytes';
       [...$('bytes-grid').children].forEach((li, i) => {
+        li.classList.toggle('byte--named', !!labels[i]);
+        li.lastChild.textContent = labels[i] || '';
         li.firstChild.textContent = hex2(bytes[i]);
         if (lastBytes && lastBytes[i] !== bytes[i]) {
           li.classList.remove('is-changed');
@@ -286,10 +319,11 @@
       let state = 'idle';
       let message;
       try {
-        const { settings, colourRead, offered } = await connectSettings(kb, link);
+        const { settings, colourRead, offered, keys } = await connectSettings(kb, link);
         if (mine !== generation) return;
         held = offered ? { ...settings } : null;
-        const speedNote = show({ ...settings });
+        storedKeys = keys;
+        const speedNote = show({ ...settings, keys: [...keys] });
         const note = colourRead ? '' : NOT_REPORTED;
         if (offered && speedNote) {
           state = 'dirty';
@@ -298,12 +332,13 @@
           message = `Showing the lighting the keyboard has now.${note}`;
         } else {
           state = 'dirty';
-          message = `The keyboard is on an effect ICTUS does not offer (such as per-key custom lighting), so this shows ${effectOf(shown.effect).name}'s saved settings. Saving switches the keyboard to it.${note}`;
+          message = `The keyboard is on an effect ICTUS does not offer, so this shows ${effectOf(shown.effect).name}'s saved settings. Saving switches the keyboard to it.${note}`;
         }
       } catch (error) {
         if (mine !== generation) return;
         held = null;
-        show({ ...kb.defaults });
+        storedKeys = null;
+        show({ ...kb.defaults, keys: blankKeys() });
         state = 'err';
         message = `Could not read the keyboard (${error.message}). Showing ICTUS's defaults.`;
       } finally {
@@ -340,38 +375,66 @@
       const speedNote = show(result.settings);
       const colourNote = result.colourRead ? '' : NOT_REPORTED;
       render();
-      if (!isDirty(kb, held, shown)) setStatus('idle', 'Showing the lighting the keyboard has now.');
+      if (!dirty()) setStatus('idle', 'Showing the lighting the keyboard has now.');
       else if (speedNote) setStatus('dirty', `${speedNote}${colourNote}`);
       else setStatus('dirty', `Showing ${e.name}'s saved settings. The keyboard keeps its old lighting until you save.${colourNote}`);
     }
 
+    // Save sends what packetsToSend lists: the lighting write (0B) when it differs from what the
+    // keyboard holds, then, in Custom lighting, one write per changed key. Each confirmed key is
+    // stored at once, so after a failure Save sends only the keys still missing.
     async function save(event) {
       event.preventDefault();
-      if (!link || busy > 0 || !isDirty(kb, held, shown)) return;
+      if (!link || busy > 0 || !dirty()) return;
       const sending = { ...shown };
+      const custom = effectOf(sending.effect).perKey;
+      const lightFirst = packetsToSend(kb, held, sending, storedKeys)[0][1] === 0x0B;
+      const writes = custom ? keyWrites(storedKeys, sending.keys) : [];
+      const showReply = (reply) => { $('reply').textContent = Array.from(reply.subarray(0, 16), hex2).join(' '); };
       busy++;
       $('fields').disabled = true; // no edits while the keyboard is being written
+      preview.setPaintMode(false);
       updateButtons();
       setStatus('busy', 'Saving…');
+      let switched = false;
+      let saved = 0;
+      let failure = null;
       try {
-        const reply = await kb.apply(link, sending);
-        held = sending;
-        $('reply').textContent = Array.from(reply.subarray(0, 16), hex2).join(' ');
-        setStatus('ok', 'Saved. The keyboard confirmed it.');
-        preview.sweep();
+        if (lightFirst) {
+          showReply(await kb.apply(link, sending));
+          held = { ...sending };
+          delete held.keys;
+          switched = true;
+        }
+        if (writes.length) {
+          saved = await kb.setKeyColours(link, writes, (w, reply) => {
+            storedKeys = paintKeys(storedKeys || blankKeys(), [w.index], w.colour);
+            showReply(reply);
+          });
+        }
       } catch (error) {
-        setStatus('err', link ? `Not saved: ${error.message}` : 'Keyboard disconnected. The last change was not saved.');
+        failure = error;
+        saved = error.saved || 0; // keys confirmed before the failure (none if the lighting write failed)
       } finally {
         busy--;
         $('fields').disabled = !link;
-        updateButtons();
       }
+      const reason = failure && (link ? failure.message : 'the keyboard was disconnected');
+      if (!custom) {
+        if (failure) setStatus('err', link ? `Not saved: ${failure.message}` : 'Keyboard disconnected. The last change was not saved.');
+        else setStatus('ok', saveMessage({ switched: false, total: 0, saved: 0 }));
+      } else {
+        setStatus(failure ? 'err' : 'ok', saveMessage({ switched, total: writes.length, saved, error: reason }));
+      }
+      if (!failure) preview.sweep();
+      if (link) render();
+      else updateButtons();
     }
 
     function discard() {
       if (!held || busy > 0) return;
       generation++;
-      const speedNote = show({ ...held });
+      const speedNote = show({ ...held, keys: [...(storedKeys || blankKeys())] });
       render();
       if (speedNote) setStatus('dirty', speedNote);
       else settledStatus();
@@ -383,15 +446,33 @@
       link = null;
       held = null;
       shown = null;
+      storedKeys = null;
       setConnected(false);
       updateButtons();
+      preview.setPaintMode(false);
       preview.setSettings(null);
       $('kb').setAttribute('aria-label', 'Drawing of the MK1300 V2. Not connected.');
       setStatus('err', 'Keyboard disconnected. Plug it back in and connect again.');
     }
 
+    // ------------------------------------------------------------ painting keys (Custom lighting)
+    function paintKey(key) {
+      if (!link || busy > 0 || !perKey()) return;
+      shown = { ...shown, keys: paintKeys(shown.keys, [key.index], brush) };
+      render();
+      settledStatus();
+    }
+
+    function fillAll() {
+      if (!link || busy > 0 || !perKey()) return;
+      shown = { ...shown, keys: paintKeys(shown.keys, ICTUS.layouts.mk1300v2.keys.map((k) => k.index), brush) };
+      render();
+      settledStatus();
+    }
+
     // ------------------------------------------------------------ events
     build();
+    $('fill-all').addEventListener('click', fillAll);
     $('connect').addEventListener('click', connect);
     $('form').addEventListener('submit', save);
     $('discard').addEventListener('click', discard);
@@ -399,6 +480,11 @@
       const t = event.target;
       if (!shown) return;
       if (t.name === 'effect') { pickEffect(Number(t.value)); return; }
+      if (perKey() && (t.name === 'preset' || t.id === 'custom')) {
+        brush = t.value.toLowerCase(); // in Custom lighting the colours are the brush, not a setting
+        render();
+        return;
+      }
       if (t.name === 'brightness' || t.name === 'speed') shown = { ...shown, [t.name]: Number(t.value) };
       else if (t.id === 'color-on') shown = { ...shown, colorOn: t.checked };
       else if (t.name === 'preset') shown = { ...shown, color: t.value, colorOn: true };
@@ -409,6 +495,11 @@
     });
     $('custom').addEventListener('input', (event) => {
       if (!shown) return;
+      if (perKey()) {
+        brush = event.target.value.toLowerCase();
+        render();
+        return;
+      }
       shown = { ...shown, color: event.target.value.toUpperCase(), colorOn: true };
       render();
       if (busy === 0) settledStatus();

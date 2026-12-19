@@ -37,6 +37,7 @@
 
     <div class="stage__frame">
       <div class="kb" id="kb" role="img" aria-label="Drawing of the MK1300 V2. Not connected."></div>
+      <p class="sr" id="kb-live" aria-live="polite"></p>
       <div class="connect" id="connect-panel">
         <p class="connect__lead" id="connect-lead">Connect your MK1300 V2 to read the lighting it has now.</p>
         <button class="btn btn--primary" id="connect" type="button">Connect keyboard</button>
@@ -80,6 +81,7 @@
             <input type="color" id="custom" value="#f44e3b">
             <span>Custom colour</span>
           </label>
+          <button class="btn btn--secondary" id="fill-all" type="button" hidden>Fill all keys</button>
         </div>
         <p class="group__off" id="n-colour"></p>
       </fieldset>
@@ -97,7 +99,7 @@
       <summary class="bytes__summary">
         <span class="bytes__title">Bytes Save will send</span>
         <code class="bytes__inline" id="bytes-inline"></code>
-        <span class="bytes__rest">+ 48 zero bytes</span>
+        <span class="bytes__rest" id="bytes-rest">+ 48 zero bytes</span>
       </summary>
       <ol class="bytes__grid" id="bytes-grid" aria-label="All 64 bytes of the report"></ol>
       <p class="bytes__reply"><span class="bytes__title">Keyboard's last reply</span> <code id="reply">None yet. The keyboard answers each save with a line that starts AA 0B.</code></p>

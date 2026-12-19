@@ -64,6 +64,7 @@ main { flex: 1; }
 h1, h2, p { margin: 0; }
 button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+[hidden] { display: none !important; } /* the hidden attribute wins over .btn, .switch and the like */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .wrap { width: 100%; max-width: calc(1280px + 2 * var(--gut)); margin-inline: auto; padding-inline: var(--gut); }
@@ -132,6 +133,10 @@ h1 { font: 600 22px/1.2 var(--font-text); letter-spacing: -0.02em; }
 .kb__caps .cap__skirt { fill: var(--skirt); stroke: rgba(255, 255, 255, .055); stroke-width: .015; }
 .kb__caps .cap__top { fill: var(--cap); }
 .kb__caps .cap.is-down .cap__top { fill: #181818; }
+/* paint mode (Custom lighting): the key under keyboard focus gets a light ring */
+.kb.is-painting { cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
+.kb:focus-visible { outline: 2px solid var(--action); outline-offset: 6px; border-radius: 6px; }
+.kb__caps .cap.is-focus .cap__top { stroke: #fff; stroke-width: .07; }
 .kb__caps .legends text { font: 500 .27px var(--font-mono); }
 .kb.is-small .legends { display: none; }
 
@@ -233,6 +238,10 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .swatch { height: 36px; border-radius: var(--r-sm); }
 .sw { position: absolute; inset: 0; border-radius: inherit; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); }
 .swatch:has(> input:checked) { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* Off (key dark), offered only in Custom lighting: a dark swatch struck through */
+.swatch--off .sw { background: linear-gradient(to top right, transparent calc(50% - 1px), var(--muted) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)), #1a1a1a; }
+.colour.is-perkey .swatches { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+#fill-all { justify-self: start; }
 .custom { display: flex; align-items: center; gap: 10px; min-height: 36px; font: 500 14px/1.2 var(--font-text); cursor: pointer; }
 .custom input[type="color"] { flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--r-sm); background: none; cursor: pointer; }
 .custom input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }

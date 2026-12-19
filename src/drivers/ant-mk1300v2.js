@@ -228,13 +228,15 @@
   }
 
   // One 14 per write, in the order given. The keyboard confirms each with AA 14 01 and the packet's
-  // bytes 3-10 echoed. On a failure the error carries .saved, the writes confirmed before it.
+  // bytes 3-10 echoed; onConfirmed gets the write and that reply. On a failure the error carries
+  // .saved, the writes confirmed before it.
   async function setKeyColours(link, writes, onConfirmed = () => {}) {
     let saved = 0;
     for (const write of writes) {
+      let reply;
       try {
         const data = encodeKeyColour(write.index, write.colour);
-        const reply = expectReply(await link.request({ kind: 'output', reportId: 0, data }), CMD_WRITE_KEY);
+        reply = expectReply(await link.request({ kind: 'output', reportId: 0, data }), CMD_WRITE_KEY);
         if (reply[2] !== 0x01 || !data.subarray(3, 11).every((b, i) => reply[3 + i] === b)) {
           throw new Error(`Unexpected reply from the keyboard: it did not confirm key ${write.index}`);
         }
@@ -243,7 +245,7 @@
         throw error;
       }
       saved += 1;
-      onConfirmed(write);
+      onConfirmed(write, reply);
     }
     return saved;
   }
