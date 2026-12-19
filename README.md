@@ -16,7 +16,7 @@ single page you open, use and close.
 
 | Device | Type | USB ID | Status |
 |---|---|---|---|
-| Ant Esports MK1300 V2 | Keyboard (wired) | `36AE:FE9C` | Lighting |
+| Ant Esports MK1300 V2 | Keyboard (wired) | `36AE:FE9C` | Lighting (effects and per-key colours) |
 | Cosmic Byte Orcus (825 sensor) | Mouse (wired) | `30FA:1440` | Protocol research |
 
 Neither device is supported by [OpenRGB](https://openrgb.org), and neither vendor publishes its
@@ -40,7 +40,8 @@ USB protocol, so both are being worked out here.
 - Lighting: effect, colour, brightness and speed per device, plus a sync toggle that sets both
   devices to the same look.
 - Mouse performance: DPI stages and polling rate.
-- Button remapping and macros, where the device stores them onboard.
+- Button remapping and macros for the mouse, where it stores them onboard. The keyboard stays
+  lighting only.
 - Profiles saved to and loaded from JSON files.
 
 Only settings the devices store themselves are in scope. Per-game automatic profile switching

@@ -32,6 +32,11 @@ mapping, DPI and similar) set from one web page, with **nothing running in the b
 (mouse), then button remaps, then macros. Each lands as soon as it works, so the most-used
 settings are usable first.
 
+**Keyboard scope (2026-12-19):** the keyboard part of ICTUS is lighting only: the built-in
+effects and per-key colours (the vendor app's Custom lighting). The user dropped key binds and
+macros for the keyboard; what was learned about their commands stays in
+`docs/protocol/lighting.md` ("Key map and macros"). Remaps and macros remain planned for the mouse.
+
 ## Non-goals
 
 - Per-game automatic profile switching (needs a background process; user rejected that).
