@@ -3,7 +3,8 @@
 One web page to set the lighting, buttons and DPI of a keyboard and a mouse from two different
 brands, without installing either vendor's software.
 
-> **Status: design stage.** Nothing works yet. The design is in [docs/design.md](docs/design.md).
+> **Status: keyboard lighting works. Mouse in progress.** The design is in
+> [docs/design.md](docs/design.md).
 
 ## Why
 
@@ -15,7 +16,7 @@ single page you open, use and close.
 
 | Device | Type | USB ID | Status |
 |---|---|---|---|
-| Ant Esports MK1300 V2 | Keyboard (wired) | `36AE:FE9C` | Protocol research |
+| Ant Esports MK1300 V2 | Keyboard (wired) | `36AE:FE9C` | Lighting |
 | Cosmic Byte Orcus (825 sensor) | Mouse (wired) | `30FA:1440` | Protocol research |
 
 Neither device is supported by [OpenRGB](https://openrgb.org), and neither vendor publishes its
@@ -23,12 +24,14 @@ USB protocol, so both are being worked out here.
 
 ## How it works
 
-- The page uses [WebHID](https://developer.chrome.com/docs/capabilities/hid), so it runs in
-  **Chrome or Edge** on desktop. Firefox and Safari do not support WebHID.
+- ICTUS is a local HTML file: open `index.html` from disk in a desktop Chromium browser
+  (Chrome, Edge or similar). There is nothing to host or install.
+- The page uses [WebHID](https://developer.chrome.com/docs/capabilities/hid), which Firefox
+  and Safari do not support.
 - You connect each device with the browser's own device picker, change settings, and press
   **Save to device**.
-- Settings are written to the devices' onboard memory, so they keep working after the page is
-  closed, after a reboot and on other computers.
+- Settings are written to the device's own memory, so they stay after the page is closed and
+  after a restart (checked for the keyboard's lighting on 2026-12-19).
 - Nothing is installed and nothing runs in the background.
 
 ## Planned features

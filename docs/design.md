@@ -153,6 +153,15 @@ Phase 1 decides the final feature list: the page exposes only what the protocol 
 For each feature, also test whether it survives **closing the vendor app and replugging the
 device**; a feature that only works while the app is open is app-emulated and out of scope.
 
+**Keyboard lighting result (2026-12-19):** protocol confirmed by capture and then by ICTUS on the
+keyboard itself (`docs/protocol/lighting.md`). ICTUS sets effect, brightness, speed and colour,
+and loads each effect's own saved settings, as the vendor app does. With the vendor app closed,
+the saved lighting survived unplugging the keyboard and restarting the laptop, so no separate
+save command is needed. Two vendor controls behave differently on the keyboard than the app
+suggests, so ICTUS shows them differently: Direction is left out (the keyboard ignores it:
+Stream always runs right, Wave down), and Breathing's brightness is greyed out while a colour
+is chosen (the keyboard ignores it then; it works with the colour off).
+
 ### Phase 2: drivers
 
 Plain JavaScript, no build step. *(Builder's call)* Classic `<script>` files, not ES modules:
