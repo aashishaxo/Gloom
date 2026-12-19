@@ -33,9 +33,11 @@
 
         <label class="row" for="kb-brightness" data-flag="brightness">
           <span>Brightness</span>
-          <input id="kb-brightness" type="range" min="0" max="4" step="1">
+          <input id="kb-brightness" type="range" min="0" max="4" step="1" aria-describedby="kb-brightness-note">
           <output id="kb-brightness-out" for="kb-brightness"></output>
         </label>
+        <p id="kb-brightness-note" class="row-note" hidden>With a colour chosen, the keyboard ignores
+          brightness on Breathing. Untick <strong>Use this colour</strong> to change it.</p>
 
         <label class="row" for="kb-speed" data-flag="speed">
           <span>Speed</span>

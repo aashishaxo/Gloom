@@ -38,6 +38,8 @@ fieldset:disabled { opacity: .55; }
   border-top: 1px solid var(--line);
 }
 .row[hidden] { display: none; }
+.row-note { margin: -.25rem 0 .75rem; font-size: .9rem; color: var(--muted); }
+.row-note[hidden] { display: none; }
 .inline { display: inline-flex; align-items: center; gap: .4rem; }
 
 select, input[type="range"] { width: 100%; }

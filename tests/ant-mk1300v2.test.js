@@ -98,6 +98,49 @@ test('encodeReadLight is command 0A and nothing else', () => {
   assert.deepEqual(bytes(data, 2, 64), zeros(62));
 });
 
+test('encodeReadEffect is command 16 for one effect and nothing else', () => {
+  const data = kb.encodeReadEffect(5);
+  assert.deepEqual(bytes(data, 0, 8), [0x06, 0x16, 0x00, 0x00, 0x00, 0x01, 0x00, 0x05]);
+  assert.deepEqual(bytes(data, 8, 64), zeros(56));
+  assert.equal(isAllowed(kb.rules, { kind: 'output', reportId: 0, data }), true);
+  assert.throws(() => kb.encodeReadEffect(16), RangeError);
+  assert.throws(() => kb.encodeReadEffect(99), RangeError);
+});
+
+test('fixture: the vendor app\'s effect reads match encodeReadEffect', () => {
+  const reads = FIXTURE.filter((e) => fromHex(e.sent)[1] === 0x16 && fromHex(e.sent)[7] <= 15);
+  assert.ok(reads.length >= 15, `expected the capture's 16 reads, got ${reads.length}`);
+  for (const e of reads) {
+    const sent = fromHex(e.sent);
+    assert.deepEqual(Array.from(kb.encodeReadEffect(sent[7])), Array.from(sent), e.sent.slice(0, 16));
+  }
+});
+
+test('readEffect decodes the captured reply for Meteor', async () => {
+  const fake = new FakeDevice();
+  fake.onSend = () => fake.reply(Array.from(fromHex('aa160b000001000a0404010008ffff3c'.padEnd(128, '0'))));
+  const link = new HidLink(fake, { rules: kb.rules, isUnsolicited: kb.isUnsolicited });
+  await link.open();
+  assert.deepEqual(await kb.readEffect(link, 10),
+    { effect: 10, brightness: 4, speed: 4, direction: 1, colorOn: false, color: '#3c0000' });
+  assert.deepEqual(bytes(fake.sent[0].data, 0, 8), [0x06, 0x16, 0x00, 0x00, 0x00, 0x01, 0x00, 0x0A]);
+});
+
+test('readEffect rejects a reply about another effect', async () => {
+  const fake = new FakeDevice();
+  fake.onSend = () => fake.reply(Array.from(lightReply(0x16)));
+  const link = new HidLink(fake, { rules: kb.rules, isUnsolicited: kb.isUnsolicited });
+  await link.open();
+  await assert.rejects(kb.readEffect(link, 2), /reply/i);
+});
+
+test('brightnessIgnored only for Breathing with its colour on', () => {
+  assert.equal(kb.brightnessIgnored({ effect: 2, colorOn: true }), true);
+  assert.equal(kb.brightnessIgnored({ effect: 2, colorOn: false }), false);
+  assert.equal(kb.brightnessIgnored({ effect: 1, colorOn: true }), false);
+  assert.equal(kb.brightnessIgnored({ effect: 5, colorOn: true }), false);
+});
+
 test('decodeLight reads bytes 7-15', () => {
   assert.deepEqual(kb.decodeLight(lightReply()),
     { effect: 7, brightness: 4, speed: 2, direction: 0, colorOn: true, color: '#ff0000' });

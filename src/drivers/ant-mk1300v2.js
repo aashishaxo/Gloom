@@ -24,11 +24,13 @@
 
   const CMD_READ_LIGHT = 0x0A;
   const CMD_WRITE_LIGHT = 0x0B;
+  const CMD_READ_EFFECT = 0x16; // one effect's saved settings; the vendor app sends it on every effect switch
   const LIGHT_FIELDS = 0x0B; // the write command carries 11 bytes of lighting data
 
   const rules = [
     { kind: 'output', reportId: 0, length: 64, prefix: [0x06, CMD_READ_LIGHT], zeroFrom: 2 },
     { kind: 'output', reportId: 0, length: 64, prefix: [0x06, CMD_WRITE_LIGHT, LIGHT_FIELDS, 0x00, 0x00, 0x01, 0x00], zeroFrom: 16 },
+    { kind: 'output', reportId: 0, length: 64, prefix: [0x06, CMD_READ_EFFECT, 0x00, 0x00, 0x00, 0x01, 0x00], zeroFrom: 8 },
   ];
 
   function clamp(n, max) {
@@ -81,6 +83,18 @@
     const data = new Uint8Array(64);
     data.set([0x06, CMD_READ_LIGHT]);
     return data;
+  }
+
+  // Byte 7 is the effect; effectFor keeps it to the 16 effects ICTUS offers.
+  function encodeReadEffect(value) {
+    const data = new Uint8Array(64);
+    data.set([0x06, CMD_READ_EFFECT, 0x00, 0x00, 0x00, 0x01, 0x00, effectFor(value).value]);
+    return data;
+  }
+
+  // Seen on the keyboard 2026-12-19: Breathing with its colour flag on ignores brightness.
+  function brightnessIgnored(settings) {
+    return settings.effect === 2 && settings.colorOn === true;
   }
 
   function encodeLight(settings) {
@@ -139,6 +153,13 @@
     return decodeLight(expectReply(reply, CMD_READ_LIGHT));
   }
 
+  // One effect's saved settings (the keyboard keeps them per effect). Reply: AA 16, same fields as 0A.
+  async function readEffect(link, value) {
+    const reply = expectReply(await link.request({ kind: 'output', reportId: 0, data: encodeReadEffect(value) }), CMD_READ_EFFECT);
+    if (reply[7] !== value) throw new Error(`Unexpected reply from the keyboard: settings for effect ${reply[7]}, not ${value}`);
+    return decodeLight(reply);
+  }
+
   async function apply(link, settings) {
     const reply = await link.request({ kind: 'output', reportId: 0, data: encodeLight(settings) });
     return expectReply(reply, CMD_WRITE_LIGHT);
@@ -146,7 +167,8 @@
 
   const api = {
     match, effects, defaults, rules,
-    hexToHsvBytes, hsvBytesToHex, encodeLight, encodeReadLight, decodeLight, isUnsolicited, read, apply,
+    hexToHsvBytes, hsvBytesToHex, encodeLight, encodeReadLight, encodeReadEffect, decodeLight, isUnsolicited,
+    brightnessIgnored, read, readEffect, apply,
   };
   const ns = (globalThis.ICTUS = globalThis.ICTUS || {});
   (ns.drivers = ns.drivers || {}).mk1300v2 = api;

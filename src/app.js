@@ -38,11 +38,13 @@
     const ui = {
       support: $('support'), connect: $('kb-connect'), status: $('kb-status'), form: $('kb-form'),
       fields: $('kb-fields'), effect: $('kb-effect'), brightness: $('kb-brightness'),
-      brightnessOut: $('kb-brightness-out'), speed: $('kb-speed'), speedOut: $('kb-speed-out'),
+      brightnessOut: $('kb-brightness-out'), brightnessNote: $('kb-brightness-note'),
+      speed: $('kb-speed'), speedOut: $('kb-speed-out'),
       direction: $('kb-direction'), colorOn: $('kb-color-on'), color: $('kb-color'), save: $('kb-save'),
     };
     let device = null;
     let link = null;
+    let picks = 0; // counts effect picks, so a slow read for an earlier pick is dropped
 
     const say = (text) => { ui.status.textContent = text; };
 
@@ -63,6 +65,14 @@
         if (keep === '0' || keep === '1') ui.direction.value = keep;
       }
       ui.color.disabled = !ui.colorOn.checked;
+      updateBrightness();
+    }
+
+    // Breathing with a colour ignores brightness on this keyboard: grey the slider out and say why.
+    function updateBrightness() {
+      const ignored = kb.brightnessIgnored({ effect: Number(ui.effect.value), colorOn: ui.colorOn.checked });
+      ui.brightness.disabled = ignored;
+      ui.brightnessNote.hidden = !ignored;
     }
 
     function fill(settings) {
@@ -135,6 +145,29 @@
       }
     }
 
+    // The keyboard keeps settings per effect, as the vendor app shows: load the picked effect's own.
+    async function pickEffect() {
+      const effect = currentEffect();
+      showControlsFor(effect);
+      if (!link) return;
+      const pick = ++picks;
+      ui.save.disabled = true;
+      say(`Reading ${effect.name}'s saved settings…`);
+      try {
+        const { settings, colourRead } = withColour(await kb.readEffect(link, effect.value), kb.defaults);
+        if (pick !== picks) return;
+        fill(settings);
+        say(colourRead
+          ? `Showing ${effect.name}'s saved settings. The keyboard changes when you save.`
+          : `Showing ${effect.name}'s saved settings, but the keyboard did not report its colour, so the colour shown is ICTUS's default. Check it before you save.`);
+      } catch (error) {
+        if (pick !== picks) return;
+        say(`Could not read ${effect.name}'s saved settings (${error.message}). Showing the values from before.`);
+      } finally {
+        if (pick === picks) ui.save.disabled = !link;
+      }
+    }
+
     async function save(event) {
       event.preventDefault();
       if (!link) return;
@@ -150,8 +183,8 @@
       }
     }
 
-    ui.effect.addEventListener('change', () => showControlsFor(currentEffect()));
-    ui.colorOn.addEventListener('change', () => { ui.color.disabled = !ui.colorOn.checked; });
+    ui.effect.addEventListener('change', pickEffect);
+    ui.colorOn.addEventListener('change', () => { ui.color.disabled = !ui.colorOn.checked; updateBrightness(); });
     ui.brightness.addEventListener('input', () => { ui.brightnessOut.value = ui.brightness.value; });
     ui.speed.addEventListener('input', () => { ui.speedOut.value = ui.speed.value; });
     ui.connect.addEventListener('click', connect);
