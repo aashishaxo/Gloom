@@ -11,28 +11,31 @@ Lighting tab.
 ## Keyboard: Ant Esports MK1300 V2 (`36AE:FE9C`)
 
 Source: the app's device file for `36ae_fe9c` (internal model name `AK107`, 6 × 21 key matrix),
-English names from the app's English language table.
+English labels from the app's English language table (key in brackets), checked 2026-12-19.
 
-| Value | App name (CN) | English name | Brightness | Speed | Colour | Direction |
+| Value | App name (CN) | App's English label | Brightness | Speed | Colour | Direction |
 |---|---|---|---|---|---|---|
-| 0 | 关闭 | Light Off | | | | |
-| 1 | 常亮 | Static | yes | | yes | |
-| 2 | 呼吸 | Breath | yes | yes | yes | |
-| 3 | 旋转 | Spin | yes | yes | | |
-| 4 | 光谱 | ColorLoop (spectrum) | yes | yes | | |
-| 5 | 左右流光 | Stream (left/right) | yes | yes | yes | left / right |
-| 6 | 绽放 | Bloom | yes | yes | | |
-| 7 | 上下流光 | Up/down wave | yes | yes | yes | up / down |
-| 8 | 穿梭 | Cross | yes | yes | yes | |
-| 9 | 雨滴 | Rain | yes | yes | yes | |
-| 10 | 流星 | Meteor | yes | yes | | |
-| 11 | 涟漪熄灭 | TrigSpread (ripple on keypress) | yes | yes | yes | |
-| 12 | 涟漪常亮 | TrigSpreadReverse | yes | yes | yes | |
-| 13 | 按亮 | TrigSingle (key lights when pressed) | yes | yes | yes | |
-| 14 | 九宫格 | Sudoku (3×3 grid) | yes | yes | yes | |
-| 15 | 潮汐 | Tide | yes | yes | yes | |
-| 16 | custom | Custom lighting (per key) | | | palette only | |
+| 0 | 关闭 | LightOff (2010) | | | | |
+| 1 | 常亮 | Static (2001) | yes | | yes | |
+| 2 | 呼吸 | Breath (2002) | yes | yes | yes | |
+| 3 | 旋转 | Spin (2014) | yes | yes | | |
+| 4 | 光谱 | ColorLoop (2015) | yes | yes | | |
+| 5 | 左右流光 | Stream (2016) | yes | yes | yes | left / right |
+| 6 | 绽放 | Bloom (2017) | yes | yes | | |
+| 7 | 上下流光 | UDWawe (2018), an up/down wave | yes | yes | yes | up / down |
+| 8 | 穿梭 | Cross (2019) | yes | yes | yes | |
+| 9 | 雨滴 | Rain (2021) | yes | yes | yes | |
+| 10 | 流星 | Meteor (2022) | yes | yes | | |
+| 11 | 涟漪熄灭 | TrigSpread (2029), ripple on key press | yes | yes | yes | |
+| 12 | 涟漪常亮 | TrigSpreadReverse (2028) | yes | yes | yes | |
+| 13 | 按亮 | TrigSingle (2023), key lights when pressed | yes | yes | yes | |
+| 14 | 九宫格 | Soduko (2024), 3×3 grid | yes | yes | yes | |
+| 15 | 潮汐 | Tide (2026) | yes | yes | yes | |
+| 16 | custom | CustomLighting (2027), a colour per key | | | palette only | |
 
+- **Names in ICTUS:** the app's labels with the typos fixed, so its users find each effect: Off,
+  Colour loop, Up-down wave and Sudoku for LightOff, ColorLoop, UDWawe and Soduko; the rest as the
+  app writes them.
 - **Brightness:** slider 0–4. **Speed:** slider 0–4. App default brightness 3, speed 1.
 - **Breathing ignores brightness while its colour flag is on** (tested 2026-12-19): with Colour
   ticked, ICTUS sent brightness `00` and `04` in turn and the keyboard confirmed each, but the

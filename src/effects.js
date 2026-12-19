@@ -52,7 +52,7 @@
     switch (effect) {
       case 0: return { rgb: [0, 0, 0], i: 0 };
       case 1: return { rgb: tint(nx), i: 1 };
-      case 2: { // Breathing
+      case 2: { // Breath
         const b = 0.5 - 0.5 * Math.cos(TAU * t * r * 0.45);
         return { rgb: tint(frac(t * r * 0.45 + 0.5) * 0.999), i: 0.06 + 0.94 * b };
       }
@@ -60,10 +60,10 @@
         const a = Math.atan2(y - CY, (x - CX) * 0.45) / TAU;
         return { rgb: own(a + t * r * 0.3), i: 1 };
       }
-      case 4: // Spectrum: the whole board steps through the colours together
+      case 4: // Colour loop: the whole board steps through the colours together
         return { rgb: own(t * r * 0.12), i: 1 };
       case 5: // Stream: left to right
-      case 7: { // Wave: top to bottom (the keyboard runs both one way only, seen 2026-12-19)
+      case 7: { // Up-down wave: top to bottom (the keyboard runs both one way only, seen 2026-12-19)
         const pos = effect === 5 ? nx : ny * 0.5;
         const phase = pos - t * r * 0.35;
         if (ctx.colour) return { rgb: ctx.colour, i: 0.18 + 0.82 * (0.5 + 0.5 * Math.sin(TAU * phase * 2)) };
@@ -94,8 +94,8 @@
         const i = behind >= 0 ? Math.exp(-behind * 0.45) : bump(behind, 0.4);
         return { rgb: own(row / 6 + t * 0.05), i };
       }
-      case 11: // Ripple: rings from each key press, dark between
-      case 12: { // Ripple (stay lit): lit, with rings running out from each press
+      case 11: // TrigSpread: rings from each key press, dark between
+      case 12: { // TrigSpreadReverse: lit, with rings running out from each press
         let ring = 0;
         for (const p of ctx.presses) {
           const age = t - p.t;
@@ -106,7 +106,7 @@
         if (effect === 11) return { rgb: tint(nx), i: ring };
         return { rgb: tint(nx), i: 0.35 + 0.65 * ring };
       }
-      case 13: { // Light on press: the pressed key lights, then fades
+      case 13: { // TrigSingle: the pressed key lights, then fades
         let i = 0;
         for (const p of ctx.presses) {
           const age = t - p.t;
@@ -114,7 +114,7 @@
         }
         return { rgb: tint(nx), i: Math.max(0, i) };
       }
-      case 14: { // Grid: nine zones (3 x 3) lighting in turn
+      case 14: { // Sudoku: nine zones (3 x 3) lighting in turn
         const zone = Math.min(2, Math.floor(nx * 3)) + 3 * Math.min(2, Math.floor(ny * 3));
         const step = t * r * 1.1;
         const on = Math.floor(step) % 9;

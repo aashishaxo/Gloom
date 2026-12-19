@@ -180,7 +180,7 @@
       const effect = s ? s.effect : 0;
       const kb = globalThis.ICTUS.drivers.mk1300v2;
       const info = s && kb.effects.find((e) => e.value === effect);
-      // Breathing with a colour ignores brightness on the keyboard, so the drawing does too.
+      // Breath with a colour ignores brightness on the keyboard, so the drawing does too.
       const level = s && info.brightness && !kb.brightnessIgnored(s) ? fx.LEVEL[s.brightness] : 1;
       const fade = this.reduced.matches ? 1 : Math.min(1, Math.max(0, (this.clock - this.fadeFrom) / 0.3));
 

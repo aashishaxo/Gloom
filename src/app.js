@@ -39,7 +39,7 @@
     const ignored = kb.brightnessIgnored(settings);
     let brightnessNote = '';
     if (!e.brightness) brightnessNote = `${e.name} has no brightness setting.`;
-    else if (ignored) brightnessNote = 'With a colour chosen, Breathing ignores brightness. Turn off Use this colour to change it.';
+    else if (ignored) brightnessNote = `With a colour chosen, ${e.name} ignores brightness. Turn off Use this colour to change it.`;
     let speedNote = '';
     if (!e.speed) speedNote = `${e.name} has no speed setting.`;
     else if (e.maxSpeed < 4) speedNote = `Speed ${e.maxSpeed + 1} turns ${e.name}'s lights off, in the Ant Esports app too, so ICTUS does not offer it.`;
@@ -123,7 +123,7 @@
 
     function build() {
       for (const e of kb.effects) {
-        $('effects').appendChild(radio('effect', e.value, `<span class="opt__n">${hex2(e.value)}</span><span class="opt__name">${e.name}</span>`, 'opt'));
+        $('effects').appendChild(radio('effect', e.value, `<span class="opt__n">${hex2(e.value)}</span><span class="opt__name">${e.name.replace(/([a-z])([A-Z])/g, '$1<wbr>$2')}</span>`, 'opt'));
       }
       for (const name of ['brightness', 'speed']) {
         for (let v = 0; v <= 4; v++) $(name).appendChild(radio(name, v, `<span>${v}</span>`, 'cell'));

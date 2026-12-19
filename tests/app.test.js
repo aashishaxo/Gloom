@@ -99,9 +99,9 @@ test('controlState greys out what an effect has no setting for, with a note', ()
   });
 });
 
-test('controlState greys out Breathing brightness only while its colour is on', () => {
+test('controlState greys out Breath brightness only while its colour is on', () => {
   assert.deepEqual(controlState(kb, at(2, { colorOn: true })).brightness,
-    { on: false, note: 'With a colour chosen, Breathing ignores brightness. Turn off Use this colour to change it.' });
+    { on: false, note: 'With a colour chosen, Breath ignores brightness. Turn off Use this colour to change it.' });
   assert.deepEqual(controlState(kb, at(2, { colorOn: false })).brightness, { on: true, note: '' });
 });
 
