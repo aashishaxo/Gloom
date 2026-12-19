@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ICTUS</title>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>ICTUS</h1>
+    <p class="lede">Lighting for your keyboard, saved on the keyboard itself.</p>
+  </header>
+
+  <p id="support" class="notice" hidden></p>
+
+  <section class="card" aria-labelledby="kb-title">
+    <div class="card-head">
+      <h2 id="kb-title">Keyboard <span class="model">Ant Esports MK1300 V2</span></h2>
+      <button id="kb-connect" type="button">Connect</button>
+    </div>
+    <p id="kb-status" class="status" role="status" aria-live="polite">Not connected.</p>
+
+    <form id="kb-form" class="controls" autocomplete="off">
+      <fieldset id="kb-fields" disabled>
+        <legend>Lighting</legend>
+
+        <label class="row" for="kb-effect">
+          <span>Effect</span>
+          <select id="kb-effect"></select>
+        </label>
+
+        <label class="row" for="kb-brightness" data-flag="brightness">
+          <span>Brightness</span>
+          <input id="kb-brightness" type="range" min="0" max="4" step="1">
+          <output id="kb-brightness-out" for="kb-brightness"></output>
+        </label>
+
+        <label class="row" for="kb-speed" data-flag="speed">
+          <span>Speed</span>
+          <input id="kb-speed" type="range" min="0" max="4" step="1">
+          <output id="kb-speed-out" for="kb-speed"></output>
+        </label>
+
+        <label class="row" for="kb-direction" data-flag="direction">
+          <span>Direction</span>
+          <select id="kb-direction"></select>
+        </label>
+
+        <div class="row" data-flag="color">
+          <span>Colour</span>
+          <label class="inline" for="kb-color-on">
+            <input id="kb-color-on" type="checkbox"> Use this colour
+          </label>
+          <input id="kb-color" type="color" aria-label="Colour">
+        </div>
+      </fieldset>
+
+      <button id="kb-save" type="submit" disabled>Save to device</button>
+    </form>
+  </section>
+
+  <footer>
+    <p>Nothing is written to the keyboard until you press <strong>Save to device</strong>.
+      Close the vendor's keyboard app while using ICTUS.</p>
+  </footer>
+</main>
+
+<script src="src/hid.js"></script>
+<script src="src/drivers/ant-mk1300v2.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>

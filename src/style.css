@@ -1,0 +1,60 @@
+/* Plain working styles. The real visual design comes later, from a mockup. */
+:root {
+  color-scheme: light dark;
+  --line: color-mix(in srgb, currentColor 18%, transparent);
+  --muted: color-mix(in srgb, currentColor 65%, transparent);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+main { max-width: 36rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+
+h1 { margin: 0; font-size: 1.6rem; }
+h2 { margin: 0; font-size: 1.15rem; }
+.lede, .model, footer { color: var(--muted); }
+.model { font-weight: 400; font-size: .95rem; margin-left: .35rem; }
+
+.notice { padding: .75rem 1rem; border: 1px solid var(--line); border-radius: 8px; }
+
+.card { margin-top: 1.5rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: 12px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.status { margin: .5rem 0 1rem; min-height: 1.5em; }
+
+fieldset { border: 0; padding: 0; margin: 0 0 1rem; }
+legend { font-weight: 600; margin-bottom: .5rem; }
+fieldset:disabled { opacity: .55; }
+
+.row {
+  display: grid;
+  grid-template-columns: 7rem 1fr 3rem;
+  align-items: center;
+  gap: .75rem;
+  padding: .5rem 0;
+  border-top: 1px solid var(--line);
+}
+.row[hidden] { display: none; }
+.inline { display: inline-flex; align-items: center; gap: .4rem; }
+
+select, input[type="range"] { width: 100%; }
+input[type="color"] { width: 3rem; height: 2rem; padding: 0; border: 1px solid var(--line); border-radius: 6px; }
+output { text-align: right; font-variant-numeric: tabular-nums; }
+
+button {
+  font: inherit;
+  padding: .5rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+button:disabled { cursor: not-allowed; opacity: .5; }
+#kb-save:not(:disabled) { background: CanvasText; color: Canvas; }
+:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+
+footer { margin-top: 1.5rem; font-size: .9rem; }
