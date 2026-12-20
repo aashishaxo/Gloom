@@ -1,5 +1,5 @@
 // The MK1300 V2's key layout: a full-size ANSI board, 104 keys, in key units (1 = one key).
-// Written for ICTUS from the standard full-size layout. When the design mockup was built
+// Written for Gloom from the standard full-size layout. When the design mockup was built
 // (2026-12-19) all 104 positions were checked against the vendor app's device file; no vendor
 // data is copied here.
 // Each key: legend, alt (second legend, if any), KeyboardEvent.code (null for Fn, which the PC never sees), x, y, w, h, and
@@ -79,7 +79,7 @@
 
   const layout = { name: 'MK1300 V2', width: 23, height: 6.25, keys };
 
-  const ns = (globalThis.ICTUS = globalThis.ICTUS || {});
+  const ns = (globalThis.Gloom = globalThis.Gloom || {});
   (ns.layouts = ns.layouts || {}).mk1300v2 = layout;
   if (typeof module !== 'undefined') module.exports = layout;
 })();

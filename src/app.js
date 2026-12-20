@@ -1,4 +1,4 @@
-// ICTUS page wiring: connect to the keyboard, show its lighting on the drawing and in the controls,
+// Gloom page wiring: connect to the keyboard, show its lighting on the drawing and in the controls,
 // show the bytes Save will send, and save. Pure helpers are exported for tests; the DOM code runs
 // only in a browser.
 (function () {
@@ -6,7 +6,7 @@
 
   function supportMessage(nav, isSecure) {
     if (!nav || !('hid' in nav)) {
-      return 'ICTUS needs a desktop Chromium browser with WebHID, such as Chrome, Edge or Helium.';
+      return 'Gloom needs a desktop Chromium browser with WebHID, such as Chrome, Edge or Helium.';
     }
     if (!isSecure) return 'Open this page from a file or localhost, not a plain http address.';
     return null;
@@ -25,7 +25,7 @@
 
   // What Connect shows: the keyboard's current effect with its own saved settings, and every key's
   // colour for Custom lighting (read once here, as the vendor app does at start-up). On an effect
-  // ICTUS does not offer, Static's own settings instead, so a Save never writes one effect with
+  // Gloom does not offer, Static's own settings instead, so a Save never writes one effect with
   // another effect's values.
   async function connectSettings(kb, link) {
     let read = await kb.readCurrent(link);
@@ -44,7 +44,7 @@
     else if (ignored) brightnessNote = `With a colour chosen, ${e.name} ignores brightness. Turn off Use this colour to change it.`;
     let speedNote = '';
     if (!e.speed) speedNote = `${e.name} has no speed setting.`;
-    else if (e.maxSpeed < 4) speedNote = `Speed ${e.maxSpeed + 1} turns ${e.name}'s lights off, in the Ant Esports app too, so ICTUS does not offer it.`;
+    else if (e.maxSpeed < 4) speedNote = `Speed ${e.maxSpeed + 1} turns ${e.name}'s lights off, in the Ant Esports app too, so Gloom does not offer it.`;
     let colour = { on: e.color, note: e.color ? '' : `${e.name} has no colour setting.` };
     if (e.perKey) colour = { on: true, note: 'Pick a colour, then click or drag across keys on the drawing.' };
     return {
@@ -84,7 +84,7 @@
 
   // What Save sends, in order: the lighting write (0B) when its bytes differ from what the keyboard
   // holds, then, on Custom lighting, one key write (14) per changed key. `held` is null when the
-  // keyboard is on an effect ICTUS cannot show, so the lighting write always goes.
+  // keyboard is on an effect Gloom cannot show, so the lighting write always goes.
   function packetsToSend(kb, held, shown, stored) {
     if (!shown) return [];
     const packets = [];
@@ -127,12 +127,12 @@
   const KEY_BYTE_LABELS = { 0: 'Prefix', 1: 'Command', 2: 'Length', 3: 'Key ×3', 4: 'Key ×3 (high)', 8: 'Red', 9: 'Green', 10: 'Blue' };
   const PAINT_LABEL = 'Key colours. Arrow keys move between keys; Space paints the key with the chosen colour.';
   const OFF = '#000000';
-  const NOT_REPORTED = ' The keyboard did not report its colour, so the colour shown is ICTUS\'s default. Check it before you save.';
+  const NOT_REPORTED = ' The keyboard did not report its colour, so the colour shown is Gloom\'s default. Check it before you save.';
 
   function init() {
-    const ICTUS = globalThis.ICTUS;
-    const kb = ICTUS.drivers.mk1300v2;
-    const { HidLink } = ICTUS.hid;
+    const Gloom = globalThis.Gloom;
+    const kb = Gloom.drivers.mk1300v2;
+    const { HidLink } = Gloom.hid;
     const $ = (id) => document.getElementById(id);
     const hex2 = (b) => b.toString(16).toUpperCase().padStart(2, '0');
     const effectOf = (value) => kb.effects.find((e) => e.value === value);
@@ -147,11 +147,11 @@
     let lastBytes = null;
     let generation = 0; // bumped by Connect, an effect pick, Discard and a disconnect: older replies are dropped
     let busy = 0; // reads and saves in flight; Save and Discard wait for them
-    const preview = new ICTUS.Preview($('kb'), ICTUS.layouts.mk1300v2);
-    const fx = ICTUS.effects;
-    const STRIP_ROW = ICTUS.layouts.mk1300v2.keys.filter((k) => k.y === 1.25); // the number row
+    const preview = new Gloom.Preview($('kb'), Gloom.layouts.mk1300v2);
+    const fx = Gloom.effects;
+    const STRIP_ROW = Gloom.layouts.mk1300v2.keys.filter((k) => k.y === 1.25); // the number row
     const STRIP_PX = 8; // strip canvas pixels per key unit
-    const strips = new ICTUS.EffectStrips(drawStrip, ICTUS.layouts.mk1300v2.width * STRIP_PX);
+    const strips = new Gloom.EffectStrips(drawStrip, Gloom.layouts.mk1300v2.width * STRIP_PX);
     const blankKeys = () => new Array(kb.KEY_SLOTS).fill(OFF);
     const dirty = () => isDirty(kb, held, shown, storedKeys);
     const perKey = () => !!shown && effectOf(shown.effect).perKey;
@@ -208,7 +208,7 @@
     }
 
     // ------------------------------------------------------------ effect strips
-    // Each effect tile shows the number row lit with that effect (ICTUS's preview, in the chosen
+    // Each effect tile shows the number row lit with that effect (Gloom's preview, in the chosen
     // colour and speed once connected).
     function drawStrip(canvas, effect, t) {
       const e = effectOf(effect);
@@ -376,7 +376,7 @@
           message = `Showing the lighting the keyboard has now.${note}`;
         } else {
           state = 'dirty';
-          message = `The keyboard is on an effect ICTUS does not offer, so this shows ${effectOf(shown.effect).name}'s saved settings. Saving switches the keyboard to it.${note}`;
+          message = `The keyboard is on an effect Gloom does not offer, so this shows ${effectOf(shown.effect).name}'s saved settings. Saving switches the keyboard to it.${note}`;
         }
       } catch (error) {
         if (mine !== generation) return;
@@ -384,7 +384,7 @@
         storedKeys = null;
         show({ ...kb.defaults, keys: blankKeys() });
         state = 'err';
-        message = `Could not read the keyboard (${error.message}). Showing ICTUS's defaults.`;
+        message = `Could not read the keyboard (${error.message}). Showing Gloom's defaults.`;
       } finally {
         busy--;
       }
@@ -518,7 +518,7 @@
 
     function fillAll() {
       if (!link || busy > 0 || !perKey()) return;
-      shown = { ...shown, keys: paintKeys(shown.keys, ICTUS.layouts.mk1300v2.keys.map((k) => k.index), brush) };
+      shown = { ...shown, keys: paintKeys(shown.keys, Gloom.layouts.mk1300v2.keys.map((k) => k.index), brush) };
       render();
       settledStatus();
     }
@@ -591,7 +591,7 @@
     supportMessage, findCollection, withColour, connectSettings, controlState, fitSpeed, isDirty,
     keyWrites, paintKeys, packetsToSend, saveMessage,
   };
-  (globalThis.ICTUS = globalThis.ICTUS || {}).app = api;
+  (globalThis.Gloom = globalThis.Gloom || {}).app = api;
   if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', init);
   if (typeof module !== 'undefined') module.exports = api;
 })();

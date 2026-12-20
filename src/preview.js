@@ -1,4 +1,4 @@
-// ICTUS preview: draws the keyboard and lights it with the chosen effect.
+// Gloom preview: draws the keyboard and lights it with the chosen effect.
 // Layers, back to front: light spilling on the desk, the case, the glow between keys (a blurred
 // copy of the key colours), the colour behind each legend (sharp), the keycaps with their legends
 // cut out (SVG mask), so the light shows through the legends as it does on a real board.
@@ -40,7 +40,7 @@
 
   class Preview {
     constructor(kb, layout) {
-      const fx = globalThis.ICTUS.effects;
+      const fx = globalThis.Gloom.effects;
       this.fx = fx;
       this.kb = kb;
       this.layout = layout;
@@ -236,10 +236,10 @@
       const svg = el('svg', { class: 'kb__caps', viewBox: `${-PAD} ${-PAD} ${this.vbW} ${this.vbH}`, 'aria-hidden': 'true' });
       this.capsSvg = svg;
       const defs = el('defs', {}, svg);
-      const mask = el('mask', { id: 'ictus-legends', maskUnits: 'userSpaceOnUse', x: -PAD, y: -PAD, width: this.vbW, height: this.vbH }, defs);
+      const mask = el('mask', { id: 'gloom-legends', maskUnits: 'userSpaceOnUse', x: -PAD, y: -PAD, width: this.vbW, height: this.vbH }, defs);
       el('rect', { x: -PAD, y: -PAD, width: this.vbW, height: this.vbH, fill: 'white' }, mask);
       const legends = el('g', { class: 'legends', fill: 'black' }, mask);
-      const caps = el('g', { mask: 'url(#ictus-legends)' }, svg);
+      const caps = el('g', { mask: 'url(#gloom-legends)' }, svg);
       this.legendEls = [];
       this.capEls = this.keys.map((k) => {
         const g = el('g', { class: 'cap' }, caps);
@@ -352,7 +352,7 @@
       const fx = this.fx;
       const t = this.reduced.matches ? 1.35 : this.clock; // a fixed frame when motion is reduced
       const effect = s ? s.effect : 0;
-      const kb = globalThis.ICTUS.drivers.mk1300v2;
+      const kb = globalThis.Gloom.drivers.mk1300v2;
       const info = s && kb.effects.find((e) => e.value === effect);
       // Breath with a colour ignores brightness on the keyboard, so the drawing does too.
       const level = s && info.brightness && !kb.brightnessIgnored(s) ? fx.LEVEL[s.brightness] : 1;
@@ -432,6 +432,6 @@
     }
   }
 
-  const ns = (globalThis.ICTUS = globalThis.ICTUS || {});
+  const ns = (globalThis.Gloom = globalThis.Gloom || {});
   ns.Preview = Preview;
 })();

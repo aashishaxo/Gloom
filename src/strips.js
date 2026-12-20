@@ -56,5 +56,5 @@
     }
   }
 
-  (globalThis.ICTUS = globalThis.ICTUS || {}).EffectStrips = EffectStrips;
+  (globalThis.Gloom = globalThis.Gloom || {}).EffectStrips = EffectStrips;
 })();

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A Mouse page in ICTUS that sets the Orcus's built-in lighting exactly as the Cosmic Byte app offers it, writing only the lighting bytes of the mouse's memory.
+**Goal:** A Mouse page in Gloom that sets the Orcus's built-in lighting exactly as the Cosmic Byte app offers it, writing only the lighting bytes of the mouse's memory.
 
 **Architecture:** Research first: record what the app writes for every lighting control, mostly by editing its `config.ini` and relaunching it, and map each `[ShareData]` lighting key to memory bytes. Then a pure driver (`settings → lighting bytes → feature reports`) tested against those recordings, a hardware test of lighting-only writes, and a separate `mouse.html` page in the keyboard page's style.
 
@@ -26,15 +26,15 @@
 - Per-button lighting (`LED_REACT_*`) is never written. Macros, DPI, buttons, polling, profiles and sync are out.
 - Captures and screenshots stay in `captures/` (git-ignored) and are never committed.
 - Any UI mockup goes to `D:\extra` first, with screenshots shown to the user before building (user's CLAUDE.md). Load the `landing-page-from-references` skill for it.
-- Opening the Cosmic Byte app overwrites the mouse; it must be closed (not running) during ICTUS tests.
+- Opening the Cosmic Byte app overwrites the mouse; it must be closed (not running) during Gloom tests.
 
 ## Review Focus
 
 - Mouse unplugged mid-save: some chunks written, `10` never sent. Expect an error naming an interrupted save and "save again", and the remembered settings left at the last *successful* save.
-- Remembered settings in `localStorage` that are missing, corrupt or out of range (older ICTUS version, hand-edited): expect factory lighting per bad field, never a thrown error or an out-of-range byte.
+- Remembered settings in `localStorage` that are missing, corrupt or out of range (older Gloom version, hand-edited): expect factory lighting per bad field, never a thrown error or an out-of-range byte.
 - A custom colour between the mouse's 16 levels (`#808080`): expect it snapped to the nearest level (`8`, shown as `#888888`) in the picker, the preview and the bytes strip alike.
 - The wrong device or collection picked in the browser's chooser: expect "this is not the Orcus's settings interface" and nothing sent.
-- The Cosmic Byte app running while ICTUS saves: the app rewrites everything at its next change. Expect the page's note about this to be visible before the first Save.
+- The Cosmic Byte app running while Gloom saves: the app rewrites everything at its next change. Expect the page's note about this to be visible before the first Save.
 
 ---
 
@@ -95,7 +95,7 @@ git commit -m "Add mouse lighting research tools"
 
 - [ ] **Step 1: Find the mouse on USBPcap**
 
-Run `USBPcapCMD --extcap-interface \\.\USBPcapN --extcap-config` for N = 1, 2 and match the Orcus (`30FA:1440`, see memory note `ictus-capture-setup`). Expected: one hub and device number for the mouse; the laptop keyboard and the MK1300 are never recorded.
+Run `USBPcapCMD --extcap-interface \\.\USBPcapN --extcap-config` for N = 1, 2 and match the Orcus (`30FA:1440`, see memory note `gloom-capture-setup`). Expected: one hub and device number for the mouse; the laptop keyboard and the MK1300 are never recorded.
 
 - [ ] **Step 2: Start recording and the watcher, then the app**
 
@@ -218,7 +218,7 @@ git commit -m "Let hid.js check packet contents and read a feature report"
 
 **Interfaces:**
 - Consumes: `Settings`, the lighting map, and fixtures (Task 3); rule `test` and `receiveFeature` (Task 4).
-- Produces (`ICTUS.drivers.orcus`, and `module.exports`):
+- Produces (`Gloom.drivers.orcus`, and `module.exports`):
   - `match = { vendorId: 0x30FA, productId: 0x1440, usagePage: 0xFF01, usage: 0x0001 }`
   - `effects: [{ value, name, controls: { brightness, speed, colours, symmetry, direction, singleColour }, preview: 'static'|'breathe'|'cycle'|'flow'|'off', buttonResponse: boolean }]` in the app's menu order, names as the app shows them (Task 2).
   - `ranges = { brightness: [min, max], speed: [min, max], direction: [values] }` (Task 2).
@@ -308,7 +308,7 @@ git commit -m "Add the Orcus lighting driver"
 - Create: `spike/orcus-save-test.html` (throwaway, committed for the record like `spike/phase0.html`)
 
 **Interfaces:**
-- Consumes: `ICTUS.hid.HidLink`, `ICTUS.drivers.orcus` (`match`, `defaults`, `effects`, `apply`).
+- Consumes: `Gloom.hid.HidLink`, `Gloom.drivers.orcus` (`match`, `defaults`, `effects`, `apply`).
 
 - [ ] **Step 1: Write the test page**
 
@@ -332,11 +332,11 @@ git commit -m "Confirm lighting-only writes on the Orcus"
 ### Task 7: Mouse page mockup (needs the user's approval)
 
 **Files:**
-- Create: `D:\extra\ictus-mouse-mockup\` (outside the repo)
+- Create: `D:\extra\gloom-mouse-mockup\` (outside the repo)
 
 - [ ] **Step 1: Load the `landing-page-from-references` skill and build the mockup**
 
-Same design system as the keyboard page (`src/style.css`, Manrope and JetBrains Mono from `fonts/`, the bar with the device switcher). Contents: drawing of the Orcus from above with the rear honeycomb and logo lit (`skins\led_normal.jpg` as the reference for where light shows; drawn fresh, no vendor art copied), effect list, the chosen effect's controls only, 10 swatches then the custom colour, colour ticks, bytes strip, Save, the "ICTUS can't read the mouse" line, the Cosmic Byte app note, and the Button Response line.
+Same design system as the keyboard page (`src/style.css`, Manrope and JetBrains Mono from `fonts/`, the bar with the device switcher). Contents: drawing of the Orcus from above with the rear honeycomb and logo lit (`skins\led_normal.jpg` as the reference for where light shows; drawn fresh, no vendor art copied), effect list, the chosen effect's controls only, 10 swatches then the custom colour, colour ticks, bytes strip, Save, the "Gloom can't read the mouse" line, the Cosmic Byte app note, and the Button Response line.
 
 - [ ] **Step 2: Screenshot it and show the user**
 
@@ -353,7 +353,7 @@ Expected: the user approves or asks for changes; repeat until approved.
 - Consumes: Task 5 driver; Task 4 `HidLink`; approved mockup.
 - Produces (pure helpers exported from `src/mouse.js` for tests):
   - `toLevel(hex: string) -> [r, g, b]` levels 0–15, `Math.round(channel / 17)`; `fromLevel([r, g, b]) -> '#rrggbb'` (`level × 17`).
-  - `loadSaved(storage: Storage) -> { settings: Settings, fromIctus: boolean }` (key `ictus.orcus.lighting`; `fromIctus` false when nothing valid was stored).
+  - `loadSaved(storage: Storage) -> { settings: Settings, fromGloom: boolean }` (key `gloom.orcus.lighting`; `fromGloom` false when nothing valid was stored).
   - `rememberSaved(storage: Storage, settings: Settings) -> void`.
   - `saveMessage({ error?: Error & { sentCount?: number }, total: number }) -> string`.
   - `hasSettingsCollection(device: { collections: { usagePage, usage }[] }, match) -> boolean`.
@@ -370,11 +370,11 @@ test('toLevel snaps to the 16 levels the mouse stores', () => {
 test('loadSaved falls back to the factory lighting', () => {
   const store = new Map();
   const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
-  assert.deepEqual(loadSaved(storage), { settings: orcus.defaults, fromIctus: false });
-  store.set('ictus.orcus.lighting', '{not json');
-  assert.deepEqual(loadSaved(storage), { settings: orcus.defaults, fromIctus: false });
+  assert.deepEqual(loadSaved(storage), { settings: orcus.defaults, fromGloom: false });
+  store.set('gloom.orcus.lighting', '{not json');
+  assert.deepEqual(loadSaved(storage), { settings: orcus.defaults, fromGloom: false });
   rememberSaved(storage, { ...orcus.defaults, brightness: orcus.ranges.brightness[0] });
-  assert.equal(loadSaved(storage).fromIctus, true);
+  assert.equal(loadSaved(storage).fromGloom, true);
 });
 
 test('saveMessage names an interrupted save', () => {
@@ -405,7 +405,7 @@ Expected: PASS.
 
 - [ ] **Step 5: Look at the page**
 
-Open `file:///D:/ICTUS/mouse.html` in Helium; screenshot it and compare with the approved mockup; check keyboard-only use (Tab, arrows, Space) and that `index.html` still works and links to the mouse page.
+Open `file:///D:/Gloom/mouse.html` in Helium; screenshot it and compare with the approved mockup; check keyboard-only use (Tab, arrows, Space) and that `index.html` still works and links to the mouse page.
 
 - [ ] **Step 6: Commit**
 

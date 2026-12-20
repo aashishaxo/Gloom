@@ -1,4 +1,4 @@
-// ICTUS driver: Cosmic Byte Orcus mouse (30FA:1440), lighting only.
+// Gloom driver: Cosmic Byte Orcus mouse (30FA:1440), lighting only.
 // Protocol notes: docs/protocol/orcus.md ("Lighting map"). Everything goes through feature report 7
 // (7-byte payload) on the vendor collection 0xFF01/1. The mouse can't be read back, so a save writes
 // the lighting bytes in the same frame the Cosmic Byte app uses for its full uploads:
@@ -55,7 +55,7 @@
     colourOn: 127, symmetry: 0, direction: 0,
   });
 
-  // Factory DPI stage colours, stored (not inverted) in the low nibbles of 0x20-0x31. ICTUS leaves them
+  // Factory DPI stage colours, stored (not inverted) in the low nibbles of 0x20-0x31. Gloom leaves them
   // as they are (user, 2026-12-20), so every lighting save writes these values back unchanged.
   const DPI_COLOURS = [[0, 0, 15], [15, 15, 0], [0, 15, 0], [15, 0, 15], [0, 15, 15], [15, 0, 0]];
 
@@ -124,7 +124,7 @@
     ];
   }
 
-  // A chunk ICTUS may write: inside one 8-byte block and made only of lighting bytes (or the start byte).
+  // A chunk Gloom may write: inside one 8-byte block and made only of lighting bytes (or the start byte).
   function chunkAllowed(base, len) {
     if (len < 1 || len > 8 || (base >> 3) !== ((base + len - 1) >> 3)) return false;
     if (base === START_ADDR) return len === 1;
@@ -197,7 +197,7 @@
     match, effects, ranges, swatches, defaults, DIRECTIONS,
     normalize, lightingBytes, chunks, savePackets, rules, apply,
   };
-  const ns = (globalThis.ICTUS = globalThis.ICTUS || {});
+  const ns = (globalThis.Gloom = globalThis.Gloom || {});
   (ns.drivers = ns.drivers || {}).orcus = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();

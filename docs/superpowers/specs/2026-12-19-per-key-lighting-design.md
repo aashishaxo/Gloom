@@ -4,9 +4,9 @@ Date: 2026-12-19. Status: approved by the user in conversation (short design).
 
 ## Intent
 
-The keyboard part of ICTUS is lighting only: the 16 built-in effects (done, in `main`) and per-key
+The keyboard part of Gloom is lighting only: the 16 built-in effects (done, in `main`) and per-key
 colours, the vendor app's "CustomLighting" (effect 16). The user sets a fixed look (some keys in
-their own colours), saves it to the keyboard and closes ICTUS. Key binds and macros are out of
+their own colours), saves it to the keyboard and closes Gloom. Key binds and macros are out of
 scope for the keyboard (user, 2026-12-19).
 
 ## Goals
@@ -35,14 +35,14 @@ Gradients, per-key animation, saving colour schemes to files, key binds, macros,
   was never seen and is not used. `06 0F …` and `5A` are never sent.
 - `hid.js` allow-list admits these packet shapes and nothing else.
 - Nothing is written until Save (reads are fine).
-- Keys are numbered by grid position, index = row × 21 + column (vendor device file); ICTUS's
+- Keys are numbered by grid position, index = row × 21 + column (vendor device file); Gloom's
   drawing has the same 104 keys, so each drawn key maps to one index.
 - **Open check before relying on it:** whether per-key colours survive unplugging. If they do not,
   the feature cannot do what it is for (nothing runs in the background) and work stops.
 
 ## Approaches
 
-1. **Hold edits, send only changed keys on Save, one `14` each** (chosen). Keeps ICTUS's
+1. **Hold edits, send only changed keys on Save, one `14` each** (chosen). Keeps Gloom's
    nothing-until-Save rule and uses only commands seen on the wire. A full repaint is 104 short
    writes, well under a second at the speeds seen (about 2 ms per exchange).
 2. Write each key the moment it is clicked, as the vendor app does. Rejected: breaks the Save

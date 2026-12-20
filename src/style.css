@@ -1,6 +1,6 @@
-/* ICTUS page styles. A dark studio: the interface is graphite and bone, and the only colour on the
+/* Gloom page styles. A dark studio: the interface is graphite and bone, and the only colour on the
    page is the light the devices give off. Manrope + JetBrains Mono, local files (fonts/, SIL Open
-   Font License), so ICTUS works offline. */
+   Font License), so Gloom works offline. */
 
 @font-face {
   font-family: "Manrope";
@@ -37,7 +37,7 @@
   --line-strong: rgb(255 255 255 / .13);
   --glow-on: 0 0 22px -4px rgb(237 236 232 / .45);
 
-  /* the drawn keyboard (ICTUS's own drawing) */
+  /* the drawn keyboard (Gloom's own drawing) */
   --case: #121214;
   --rim: #2b2b30;
   --plate: #050506;
@@ -94,7 +94,7 @@ button, input { font: inherit; color: inherit; }
 /* ---------------------------------------------------------------- top bar */
 .bar { position: relative; z-index: 3; }
 .bar__inner { position: relative; display: flex; align-items: center; gap: 28px; height: 68px; }
-.wordmark { display: inline-flex; align-items: center; gap: 10px; font: 750 15px/1 var(--font-text); letter-spacing: .22em; }
+.wordmark { display: inline-flex; align-items: center; gap: 10px; font: 750 15px/1 var(--font-text); letter-spacing: .22em; text-transform: uppercase; }
 .wordmark__mark { flex: none; width: 22px; height: 22px; }
 .devices {
   display: flex; gap: 2px; padding: 3px; border-radius: var(--r-md);

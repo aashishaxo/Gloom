@@ -8,7 +8,12 @@ const { toLevel, fromLevel, loadSaved, rememberSaved, saveMessage, disconnectMes
 
 const memoryStorage = () => {
   const store = new Map();
-  return { store, getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) };
+  return {
+    store,
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
 };
 
 test('toLevel snaps to the 16 levels the mouse stores', () => {
@@ -20,25 +25,40 @@ test('toLevel snaps to the 16 levels the mouse stores', () => {
 
 test('loadSaved falls back to the factory lighting', () => {
   const storage = memoryStorage();
-  assert.deepEqual(loadSaved(storage), { settings: orcus.defaults, fromIctus: false });
-  storage.store.set('ictus.orcus.lighting', '{not json');
-  assert.deepEqual(loadSaved(storage), { settings: orcus.defaults, fromIctus: false });
+  assert.deepEqual(loadSaved(storage), { settings: orcus.defaults, fromGloom: false });
+  storage.store.set('gloom.orcus.lighting', '{not json');
+  assert.deepEqual(loadSaved(storage), { settings: orcus.defaults, fromGloom: false });
   rememberSaved(storage, { ...orcus.defaults, brightness: orcus.ranges.brightness[0] });
-  assert.equal(loadSaved(storage).fromIctus, true);
+  assert.equal(loadSaved(storage).fromGloom, true);
   assert.equal(loadSaved(storage).settings.brightness, 0);
+});
+
+// Until 2026-12-20 the project was called ICTUS and kept the last save under ictus.orcus.lighting.
+test('a save kept under the old name moves to the new one, and the old key goes', () => {
+  const storage = memoryStorage();
+  storage.store.set('ictus.orcus.lighting', JSON.stringify({ ...orcus.defaults, brightness: 0 }));
+  const { settings, fromGloom } = loadSaved(storage);
+  assert.equal(fromGloom, true);
+  assert.equal(settings.brightness, 0);
+  assert.equal(storage.store.has('ictus.orcus.lighting'), false);
+  assert.equal(JSON.parse(storage.store.get('gloom.orcus.lighting')).brightness, 0);
+
+  storage.store.set('ictus.orcus.lighting', JSON.stringify({ ...orcus.defaults, brightness: 3 }));
+  assert.equal(loadSaved(storage).settings.brightness, 0, 'a save under the new name wins');
+  assert.equal(storage.store.has('ictus.orcus.lighting'), false);
 });
 
 test('loadSaved replaces only the fields that are missing or out of range', () => {
   const storage = memoryStorage();
-  storage.store.set('ictus.orcus.lighting', JSON.stringify({ effect: 99, brightness: 3, speed: 'fast', colours: [[1, 2, 3]] }));
-  const { settings, fromIctus } = loadSaved(storage);
-  assert.equal(fromIctus, true);
+  storage.store.set('gloom.orcus.lighting', JSON.stringify({ effect: 99, brightness: 3, speed: 'fast', colours: [[1, 2, 3]] }));
+  const { settings, fromGloom } = loadSaved(storage);
+  assert.equal(fromGloom, true);
   assert.equal(settings.effect, orcus.defaults.effect);
   assert.equal(settings.brightness, 3);
   assert.equal(settings.speed, orcus.defaults.speed);
   assert.deepEqual(settings.colours, orcus.defaults.colours);
   const throwing = { getItem() { throw new Error('storage blocked'); }, setItem() { throw new Error('storage blocked'); } };
-  assert.deepEqual(loadSaved(throwing), { settings: orcus.defaults, fromIctus: false });
+  assert.deepEqual(loadSaved(throwing), { settings: orcus.defaults, fromGloom: false });
   assert.doesNotThrow(() => rememberSaved(throwing, orcus.defaults));
 });
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ICTUS: Orcus lighting-only save test</title>
+<title>Gloom: Orcus lighting-only save test</title>
 <style>
   body { font: 14px/1.5 system-ui, sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
   h1 { font-size: 1.3rem; margin-bottom: .25rem; }
@@ -32,7 +32,7 @@ before you press Save.</p>
 <script src="../src/drivers/cosmicbyte-orcus.js"></script>
 <script>
   'use strict';
-  const orcus = ICTUS.drivers.orcus;
+  const orcus = Gloom.drivers.orcus;
   const $ = (id) => document.getElementById(id);
   const log = (line) => { $('out').textContent += line + '\n'; };
   const hex = (d) => Array.from(d, (b) => b.toString(16).padStart(2, '0')).join(' ');
@@ -50,7 +50,7 @@ before you press Save.</p>
       // Log every packet on its way out, after the allow-list check in hid.js.
       const inner = device.sendFeatureReport.bind(device);
       device.sendFeatureReport = (id, data) => { log(`  report ${id}: 07 ${hex(data)}`); return inner(id, data); };
-      link = new ICTUS.hid.HidLink(device, { rules: orcus.rules });
+      link = new Gloom.hid.HidLink(device, { rules: orcus.rules });
       await link.open();
       log(`Connected: ${device.productName} (${device.vendorId.toString(16)}:${device.productId.toString(16)})`);
       $('save').disabled = false;

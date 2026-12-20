@@ -18,7 +18,7 @@ const KEYBOARD = { vendorId: 0x36AE, productId: 0xFE9C, usagePage: 0xFF00, usage
 
 test('supportMessage explains a browser without WebHID', () => {
   assert.equal(supportMessage({}, true),
-    'ICTUS needs a desktop Chromium browser with WebHID, such as Chrome, Edge or Helium.');
+    'Gloom needs a desktop Chromium browser with WebHID, such as Chrome, Edge or Helium.');
 });
 
 test('supportMessage explains an insecure page', () => {
@@ -99,8 +99,8 @@ test('connectSettings shows Custom lighting when the keyboard is on it', async (
   assert.deepEqual(fake.sent.map((r) => [r.data[1], r.data[7]]), [[0x0A, 0], [0x16, 16], ...SEVEN_KEY_READS]);
 });
 
-// An effect ICTUS does not offer (17, none known): the form must not mix its values into Static.
-test('connectSettings loads Static\'s own settings when the keyboard is on an effect ICTUS does not offer', async () => {
+// An effect Gloom does not offer (17, none known): the form must not mix its values into Static.
+test('connectSettings loads Static\'s own settings when the keyboard is on an effect Gloom does not offer', async () => {
   const { fake, link } = await keyboardOn(17);
   const result = await connectSettings(kb, link);
   assert.equal(result.offered, false);
@@ -132,7 +132,7 @@ test('controlState greys out Breath brightness only while its colour is on', () 
 
 test('controlState says why Rain has no speed 4', () => {
   assert.deepEqual(controlState(kb, at(9)).speed,
-    { on: true, note: 'Speed 4 turns Rain\'s lights off, in the Ant Esports app too, so ICTUS does not offer it.' });
+    { on: true, note: 'Speed 4 turns Rain\'s lights off, in the Ant Esports app too, so Gloom does not offer it.' });
   assert.deepEqual(controlState(kb, at(10)).speed, { on: true, note: '' });
 });
 
@@ -158,7 +158,7 @@ test('isDirty compares the bytes Save would send with what the keyboard holds', 
   assert.equal(isDirty(kb, at(10, { colorOn: false }), at(10, { colorOn: true })), false);
 });
 
-test('isDirty: nothing to save before Connect; always something when the keyboard holds an effect ICTUS cannot show', () => {
+test('isDirty: nothing to save before Connect; always something when the keyboard holds an effect Gloom cannot show', () => {
   assert.equal(isDirty(kb, null, null), false);
   assert.equal(isDirty(kb, null, at(1)), true);
 });

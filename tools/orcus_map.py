@@ -22,7 +22,7 @@ LIGHTING = {
 
 
 def settings(config):
-    """ICTUS lighting settings from the app's [ShareData] values (colour levels un-inverted)."""
+    """Gloom lighting settings from the app's [ShareData] values (colour levels un-inverted)."""
     n = lambda k: int(config[k])
     return {
         "effect": n("LED_TYPE"),

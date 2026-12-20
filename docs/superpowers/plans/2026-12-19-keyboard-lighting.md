@@ -18,8 +18,8 @@ functional and plainly styled.
 ## Global Constraints
 
 - "Plain JavaScript, no build step." Classic `<script>` files, not ES modules (Chrome blocks module scripts on `file://`).
-- Each `src` file is an IIFE that sets `globalThis.ICTUS.<name>` and ends with `if (typeof module !== 'undefined') module.exports = api;` so `node --test` can `require` it. No DOM access at load time.
-- ICTUS is a local HTML file opened from disk (`file://`), confirmed in phase 0 in Helium 159. No hosting, no server, no network, no dependencies (decided 2026-12-19; hosting may come later as a separate decision).
+- Each `src` file is an IIFE that sets `globalThis.Gloom.<name>` and ends with `if (typeof module !== 'undefined') module.exports = api;` so `node --test` can `require` it. No DOM access at load time.
+- Gloom is a local HTML file opened from disk (`file://`), confirmed in phase 0 in Helium 159. No hosting, no server, no network, no dependencies (decided 2026-12-19; hosting may come later as a separate decision).
 - Target browsers: any desktop Chromium browser with WebHID. On this PC: Helium 159 (daily browser) and Edge 159; Chrome is not installed, and Windows' `.html` default (Brave) is gone.
 - "Only send commands that were observed from the vendor's own software"; values clamped to the vendor app's ranges; "never send firmware-update or bootloader commands"; `hid.js` refuses anything else.
 - "Nothing is written until [Save to device] is pressed."
@@ -143,7 +143,7 @@ git commit -m "Confirm MK1300 V2 lighting protocol from capture"
 
 **Interfaces:**
 - Consumes: `isAllowed`, `HidLink.request` (Task 1); fixture (Task 2).
-- Produces (`globalThis.ICTUS.drivers.mk1300v2`):
+- Produces (`globalThis.Gloom.drivers.mk1300v2`):
   - `match = { vendorId: 0x36AE, productId: 0xFE9C, usagePage: 0xFF00, usage: 0x0002 }`
   - `effects: { value, name, brightness: bool, speed: bool, color: bool, direction: null | 'left-right' | 'up-down' }[]`, values 0–15 in this order and with these names: Off, Static, Breathing, Spin, Spectrum, Stream, Bloom, Wave, Cross, Rain, Meteor, Ripple, Ripple (stay lit), Light on press, Grid, Tide. Flags: brightness on all but 0; speed on all but 0 and 1; color on 1, 2, 5, 7, 8, 9, 11, 12, 13, 14, 15; direction `'left-right'` on 5, `'up-down'` on 7.
   - `defaults: Settings = { effect: 1, brightness: 3, speed: 1, direction: 0, colorOn: true, color: '#F44E3B' }`
@@ -197,12 +197,12 @@ git commit -m "Add MK1300 V2 lighting driver"
 - Modify: `README.md`, `docs/design.md`
 
 **Interfaces:**
-- Consumes: `HidLink` (Task 1), `ICTUS.drivers.mk1300v2` (Task 3).
-- Produces (`globalThis.ICTUS.app`): `supportMessage(nav, isSecure) -> string | null`; `findCollection(device, match) -> HIDCollectionInfo | null`. DOM wiring runs only when `document` exists.
+- Consumes: `HidLink` (Task 1), `Gloom.drivers.mk1300v2` (Task 3).
+- Produces (`globalThis.Gloom.app`): `supportMessage(nav, isSecure) -> string | null`; `findCollection(device, match) -> HIDCollectionInfo | null`. DOM wiring runs only when `document` exists.
 
 - [ ] **Step 1: Write the failing tests in `tests/app.test.js`**
 
-- `supportMessage`: `({}, true)` → `'ICTUS needs a desktop Chromium browser with WebHID, such as Chrome, Edge or Helium.'`; `({ hid: {} }, false)` → `'Open this page from a file or localhost, not a plain http address.'`; `({ hid: {} }, true)` → `null`.
+- `supportMessage`: `({}, true)` → `'Gloom needs a desktop Chromium browser with WebHID, such as Chrome, Edge or Helium.'`; `({ hid: {} }, false)` → `'Open this page from a file or localhost, not a plain http address.'`; `({ hid: {} }, true)` → `null`.
 - `findCollection`: a device whose collections are `[{usagePage: 0x01, usage: 0x0C}, {usagePage: 0x0C, usage: 0x01}]` (the "SDMulti" interface from phase 0) → `null`; one with `{usagePage: 0xFF00, usage: 0x0002}` → that collection.
 
 - [ ] **Step 2: Run and confirm failure**
@@ -223,11 +223,11 @@ Run: `node --test "tests/*.test.js"` → all PASS.
 
 - [ ] **Step 4b: Desktop shortcut**
 
-Create `ICTUS.lnk` on the user's desktop with PowerShell (`WScript.Shell` `CreateShortcut`): target `C:\Users\singh\AppData\Local\imput\Helium\Application\chrome.exe` (Helium), arguments `"file:///D:/ICTUS/index.html"`, working directory `D:\ICTUS`. It is local to this PC and not committed. Verify: `(New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Desktop'))\ICTUS.lnk").Arguments` prints the file URL. If Helium's path ever changes, point the shortcut at Edge (`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`) instead.
+Create `Gloom.lnk` on the user's desktop with PowerShell (`WScript.Shell` `CreateShortcut`): target `C:\Users\singh\AppData\Local\imput\Helium\Application\chrome.exe` (Helium), arguments `"file:///D:/Gloom/index.html"`, working directory `D:\Gloom`. It is local to this PC and not committed. Verify: `(New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Desktop'))\Gloom.lnk").Arguments` prints the file URL. If Helium's path ever changes, point the shortcut at Edge (`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`) instead.
 
 - [ ] **Step 5: First live write (manual part: the user)**
 
-With the MK1300 app closed: open ICTUS from the desktop shortcut (Step 4b); Connect; check the controls match what the keyboard shows; move brightness one step; Save. Expected: the keyboard's brightness changes and the page says `Saved.`. Then try one effect, one colour and one direction change. Then unplug the keyboard with the page open → `Keyboard disconnected.`
+With the MK1300 app closed: open Gloom from the desktop shortcut (Step 4b); Connect; check the controls match what the keyboard shows; move brightness one step; Save. Expected: the keyboard's brightness changes and the page says `Saved.`. Then try one effect, one colour and one direction change. Then unplug the keyboard with the page open → `Keyboard disconnected.`
 
 - [ ] **Step 6: Persistence check (manual part: the user)**
 
@@ -235,7 +235,7 @@ Replug the keyboard and reboot. Expected: the saved lighting is still there. If 
 
 - [ ] **Step 7: Update the docs**
 
-`README.md`: status line to `Status: keyboard lighting works. Mouse in progress.`; the MK1300 row's status to `Lighting`; under "How it works", say ICTUS is a local HTML file you open from disk in a desktop Chromium browser (Chrome, Edge or similar), nothing to host or install. `docs/design.md`: note the phase 1 keyboard lighting result and the persistence check outcome.
+`README.md`: status line to `Status: keyboard lighting works. Mouse in progress.`; the MK1300 row's status to `Lighting`; under "How it works", say Gloom is a local HTML file you open from disk in a desktop Chromium browser (Chrome, Edge or similar), nothing to host or install. `docs/design.md`: note the phase 1 keyboard lighting result and the persistence check outcome.
 
 - [ ] **Step 8: Commit**
 

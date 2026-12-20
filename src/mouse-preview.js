@@ -1,4 +1,4 @@
-// Draws the Orcus from above (ICTUS's own drawing, no vendor art) and animates an approximation of
+// Draws the Orcus from above (Gloom's own drawing, no vendor art) and animates an approximation of
 // each lighting effect on the lit area around the logo. Nothing here is read from the mouse.
 (function () {
   'use strict';
@@ -252,7 +252,7 @@
     }
   }
 
-  const ns = (globalThis.ICTUS = globalThis.ICTUS || {});
+  const ns = (globalThis.Gloom = globalThis.Gloom || {});
   ns.MousePreview = MousePreview;
   MousePreview.strip = strip;
   if (typeof module !== 'undefined') module.exports = { MousePreview, strip };
