@@ -98,3 +98,46 @@ brightness, speed or effect waits on the user's note of what was changed, in wha
 Change one setting at a time with the app already open (so the startup upload is not in the
 recording), and diff against the startup image above:
 brightness, speed, effect, one colour, DPI stage, one button remap, profile switch.
+
+## Lighting controls in the app (2026-12-20)
+
+Learned from a session in the app with recording on: the user picked an effect and stepped
+brightness and speed. Claude did the rest by sending clicks to the app's own window
+(`tools/window_*.ps1`, `tools/color_dialog.ps1`), so every write still came from the app. The app's
+saved settings were followed with `tools/watch_ini.py`.
+
+**Effects**, in menu order. `LED_TYPE` in `[ShareData]` is the menu position, counted from 0. The
+controls listed are the ones the Backlight tab shows for that effect:
+
+| `LED_TYPE` | Effect | Controls |
+|---|---|---|
+| 0 | DPI Breathing Effect | Speed |
+| 1 | Cycle Breathing Effect | 7 colours with ticks, Speed |
+| 2 | Light On | Brightness |
+| 3 | Flowing Water Effect | 7 colours with ticks, Brightness, Speed, Symmetry, Clockwise / Anti Clockwise / Two way / Overwrite |
+| 4 | Mono Water Effect | 7 colours with ticks, Brightness, Speed, Symmetry, Clockwise / Anti Clockwise / Two way |
+| 5 | Comet Streak | 7 colours with ticks, Brightness, Speed, Symmetry, Clockwise / Anti Clockwise / Two way |
+| 6 | Neon | Speed |
+| 7 | Ambilight | Speed, Symmetry, Clockwise / Anti Clockwise |
+| 8 | Flicker | Speed |
+| 9 | Star Trek | none |
+| 10 | Ripple | Speed, Clockwise / Anti Clockwise |
+| 11 | Enraptured | Speed |
+| 12 | Button Response | none on the right; a reaction menu beside each button on the mouse picture (`LED_REACT_*`, per profile, not handled by ICTUS) |
+| 13 | LED Off | none |
+
+"Single Breath" and "Cycle Color" in the app's shared text file are not offered for the Orcus.
+
+**Values** (all in `[ShareData]`; the app writes `config.ini` as soon as Apply is pressed):
+
+- Brightness `LED_BRIGHT`: 0 to 6 (slider far left to far right).
+- Speed `LED_CYCTIME`, with `LED_CYC_TIME` always the same: 0 to 5.
+- Colours: clicking a colour box opens the standard Windows colour dialog (any RGB), not the
+  10-swatch dialog in `skin_selcolor.ini`. Each channel is stored in `LED_USERn_R/G/B` as
+  `15 - (v >> 4)` for a dialog value `v` of 0 to 255 (tested with 0, 9, 16, 31, 136, 255). So
+  the factory colours (`configReset.ini`) are, in levels 0 to 15: yellow (15,14,0), blue
+  (0,7,15), pink (15,0,7), green (0,15,4), red (15,0,0), cyan (0,15,15), purple (7,0,15),
+  which is what the app shows.
+- Colour ticks `CYC_7COL_EN`: bit n set = colour n+1 is used (127 = all seven).
+- Symmetry `LED_FEATURE_SYMMETRY`: 0 or 1.
+- Direction `LED_FEATURE_DIREC`: Clockwise 0, Anti Clockwise 1, Two way 2, Overwrite 3.
