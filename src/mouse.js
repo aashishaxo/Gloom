@@ -46,6 +46,13 @@
     return `Save interrupted after ${sent} of ${total} packets. The mouse may show part of the change. ${again}`;
   }
 
+  // What to say when the mouse goes away. failure: the last save that didn't finish ({ error, total }),
+  // kept until a save succeeds, because Windows often rejects the write before the disconnect event.
+  function disconnectMessage(failure) {
+    if (failure) return saveMessage({ error: failure.error, total: failure.total, unplugged: true });
+    return 'Mouse disconnected. Plug it back in and connect again.';
+  }
+
   // Same check as the keyboard page (app.js isn't loaded here: it runs the keyboard page).
   function supportMessage(nav, isSecure) {
     if (!nav || !('hid' in nav)) {
@@ -84,6 +91,7 @@
     let fromIctus = false;
     let slot = 0;
     let saving = false;
+    let failure = null; // the last save that didn't finish, until one succeeds
     let paused = false;
     let lastBytes = new Map();
 
@@ -189,6 +197,8 @@
         box.querySelector('.slot__pick .sr').textContent = `Slot ${i + 1}, ${nameOf(shown.colours[i])}`;
         const tick = box.querySelector('input[name="tick"]');
         tick.checked = !!(shown.colourOn & (1 << i));
+        tick.disabled = tick.checked && ticked === 1; // at least one colour stays ticked
+        tick.closest('.slot__tick').title = tick.disabled ? 'At least one colour stays ticked' : '';
         box.classList.toggle('is-out', !tick.checked);
       });
       const current = shown.colours[slot];
@@ -268,7 +278,9 @@
       } else if (t.name === 'slot') {
         slot = +t.value;
       } else if (t.name === 'tick') {
-        shown.colourOn ^= 1 << +t.value;
+        const bit = 1 << +t.value;
+        const next = t.checked ? shown.colourOn | bit : shown.colourOn & ~bit;
+        if (next) shown.colourOn = next;
       } else if (t.name === 'swatch') {
         shown.colours[slot] = [...orcus.swatches.find((sw) => sw.name === t.value).rgb];
       } else if (t.id === 'custom') {
@@ -331,13 +343,15 @@
       try {
         total = await orcus.apply(usedLink, sending);
         rememberSaved(storage, sending); // only once every packet went out
+        failure = null;
         if (link === usedLink) {
           held = clone(sending);
           fromIctus = true;
         }
         setStatus('ok', saveMessage({ total }));
       } catch (error) {
-        setStatus('err', saveMessage({ error, total: error.total || total, unplugged: link !== usedLink }));
+        failure = { error, total: error.total || total };
+        setStatus('err', saveMessage({ ...failure, unplugged: link !== usedLink }));
       } finally {
         saving = false;
         if (link === usedLink) $('fields').disabled = false;
@@ -360,7 +374,7 @@
       setConnected(false);
       render();
       $('mouse').setAttribute('aria-label', 'Drawing of the Orcus from above. Not connected.');
-      if (!saving) setStatus('err', 'Mouse disconnected. Plug it back in and connect again.');
+      if (!saving) setStatus('err', disconnectMessage(failure));
     }
 
     // ------------------------------------------------------------ start
@@ -396,7 +410,7 @@
     });
   }
 
-  const api = { toLevel, fromLevel, loadSaved, rememberSaved, saveMessage, supportMessage, hasSettingsCollection };
+  const api = { toLevel, fromLevel, loadSaved, rememberSaved, saveMessage, disconnectMessage, supportMessage, hasSettingsCollection };
   (globalThis.ICTUS = globalThis.ICTUS || {}).mouse = api;
   if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', init);
   if (typeof module !== 'undefined') module.exports = api;

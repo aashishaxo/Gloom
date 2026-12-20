@@ -177,6 +177,18 @@ recording ever changed. Under the shared-byte rule (spec, 2026-12-20) this went 
 who chose to leave the DPI colours for now: ICTUS writes the factory DPI colours (blue, yellow,
 green, purple, cyan, red; `DPI0..5` in `configReset.ini`) and the unexplained bits as recorded.
 
+**Colour layout evidence.** The sweep moved only colour 1's red (`0x20`); the rest of the colour
+layout rests on the app session recording (`captures/gui-auto.uploads.json`, 31 uploads):
+- Colour 1, one channel at a time through the app's colour dialog: red at 255, 136, 31, 16 and 9,
+  then green only, blue only and white gave `0x20`–`0x22` = `00 F0 FF`, `70 F0 FF`, `E0 F0 FF`,
+  `E0 F0 FF`, `F0 F0 FF`, `F0 00 FF`, `F0 F0 0F`, `00 00 0F` (uploads 8–15): red, green, blue in
+  that order, each stored as `15 - (v >> 4)`.
+- In the app's last upload of that session every colour nibble moved: high nibbles of
+  `0x20`–`0x31` = `E A 6 | D 9 5 | C 8 4 | B 7 3 | A 6 2 | 9 5 1`, and colour 7 as `0x3E` = `84`
+  with `0x3F`'s low nibble `0`. Every slot has the same red-green-blue shape, and the low nibbles
+  (DPI stage colours) never moved.
+- The seven factory colours all differ, and each sits at the address this layout predicts.
+
 The lighting set: `0x1C`, `0x1D`, `0x20`–`0x31`, `0x33`, `0x3A`, `0x3E`, `0x3F`.
 Fixtures: `tests/fixtures/orcus-lighting.json` (70 recorded uploads, settings with colour levels
 un-inverted, and every lighting byte as recorded).

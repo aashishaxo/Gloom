@@ -139,7 +139,9 @@
         const len = d[6] + 1;
         if (d[2] >= len || !chunkAllowed(base, len)) return false;
         if (base === START_ADDR) return d[5] === START_VALUE;
-        const { mask, fixed } = FIXED.get(base + d[2]);
+        const addr = base + d[2];
+        const { mask, fixed } = FIXED.get(addr);
+        if (addr === 0x1D && (d[5] & mask) === 0) return false; // no colour ticked: never seen from the app
         return (d[5] & ~mask & 0xFF) === fixed; // non-lighting bits keep their recorded value
       }
       case CMD_WRITE: return d[2] === 0 && d[5] === 0 && chunkAllowed(base, d[6] + 1);
@@ -164,7 +166,7 @@
       brightness: clamp(s.brightness, ...ranges.brightness, defaults.brightness),
       speed: clamp(s.speed, ...ranges.speed, defaults.speed),
       colours: validColours(s.colours) ? s.colours.map((rgb) => [...rgb]) : defaults.colours.map((rgb) => [...rgb]),
-      colourOn: int(s.colourOn, 0, 127) ? s.colourOn : defaults.colourOn,
+      colourOn: int(s.colourOn, 1, 127) ? s.colourOn : defaults.colourOn, // 0 (nothing ticked) was never seen from the app
       symmetry: s.symmetry === 0 || s.symmetry === 1 ? s.symmetry : defaults.symmetry,
       direction: int(s.direction, 0, 3) ? s.direction : defaults.direction,
     };

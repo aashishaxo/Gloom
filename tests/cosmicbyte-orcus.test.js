@@ -78,6 +78,13 @@ test('normalize falls back per field and clamps', () => {
   assert.equal(orcus.normalize({ ...orcus.defaults, direction: 4 }).direction, 0);
 });
 
+test('normalize never leaves all seven colours unticked (the app was never seen sending that)', () => {
+  assert.equal(orcus.normalize({ ...orcus.defaults, colourOn: 0 }).colourOn, orcus.defaults.colourOn);
+  assert.equal(orcus.normalize({ ...orcus.defaults, colourOn: 1 }).colourOn, 1);
+  assert.equal(allowed([0x18, 0x03, 1, 0x1C, 0x00, 0x80, 1]), false); // 0x1D with no colour ticked
+  assert.equal(allowed([0x18, 0x03, 1, 0x1C, 0x00, 0xFF, 1]), true);
+});
+
 test('apply reads first, paces writes and reports how far an interrupted save got', async () => {
   const fake = new FakeDevice();
   const link = new HidLink(fake, { rules: orcus.rules });

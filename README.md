@@ -36,8 +36,9 @@ USB protocol, so both are being worked out here.
   after unplugging, checked on 2026-12-20).
 - The mouse can't report its lighting, so the mouse page shows what ICTUS saved last (kept in the
   browser) or the factory lighting. ICTUS writes only the lighting part of the mouse's memory:
-  DPI levels, buttons and macros stay as the Cosmic Byte app left them. Close that app while
-  using ICTUS: it rewrites the whole mouse when it starts.
+  DPI levels, buttons and macros stay as the Cosmic Byte app left them. The DPI stage colours
+  share bytes with the lighting, so every save puts them back to the factory colours. Close that
+  app while using ICTUS: it rewrites the whole mouse when it starts.
 - Nothing is installed and nothing runs in the background.
 
 ## Planned features

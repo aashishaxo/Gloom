@@ -2,7 +2,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const orcus = require('../src/drivers/cosmicbyte-orcus.js');
-const { toLevel, fromLevel, loadSaved, rememberSaved, saveMessage, hasSettingsCollection } = require('../src/mouse.js');
+const fs = require('node:fs');
+const path = require('node:path');
+const { toLevel, fromLevel, loadSaved, rememberSaved, saveMessage, disconnectMessage, hasSettingsCollection } = require('../src/mouse.js');
 
 const memoryStorage = () => {
   const store = new Map();
@@ -65,4 +67,17 @@ test('saveMessage says nothing was written when the save failed before the first
 test('hasSettingsCollection accepts only the 0xFF01/1 collection', () => {
   assert.equal(hasSettingsCollection({ collections: [{ usagePage: 0x000C, usage: 1 }, { usagePage: 0xFF01, usage: 1 }] }, orcus.match), true);
   assert.equal(hasSettingsCollection({ collections: [{ usagePage: 0xFF00, usage: 1 }] }, orcus.match), false);
+});
+
+test('an unplug after a failed save still reports the interrupted save', () => {
+  // Windows usually rejects the write before the disconnect event arrives
+  const error = Object.assign(new Error('write failed'), { sentCount: 12 });
+  assert.match(disconnectMessage({ error, total: 43 }), /interrupted after 12 of 43.*plug it back in, connect and save again\.$/i);
+  assert.equal(disconnectMessage(null), 'Mouse disconnected. Plug it back in and connect again.');
+});
+
+test('the page says outside the bytes panel that saves reset the DPI stage colours', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'mouse.html'), 'utf8');
+  const visible = html.replace(/<details[\s\S]*?<\/details>/, '');
+  assert.match(visible, /DPI stage colours go back to the factory colours/);
 });
