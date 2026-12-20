@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ICTUS: Orcus lighting-only save test</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+  h1 { font-size: 1.3rem; margin-bottom: .25rem; }
+  p.note { color: #555; margin-top: 0; }
+  .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: 1rem 0; }
+  button, select { font: inherit; padding: .5rem .9rem; border: 1px solid #888; border-radius: 6px; background: #f4f4f4; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  pre { background: #111; color: #e6e6e6; padding: 1rem; border-radius: 6px; overflow-x: auto; white-space: pre-wrap; min-height: 6rem; }
+</style>
+</head>
+<body>
+<h1>Orcus: lighting-only save test</h1>
+<p class="note">Throwaway test (mouse lighting plan, task 6). Close the Cosmic Byte app first. Save writes only
+the lighting bytes, in the app's own frame, with the factory colours, brightness 2 and speed 3. Nothing is sent
+before you press Save.</p>
+
+<div class="row">
+  <button id="connect">Connect the Orcus</button>
+  <select id="effect" aria-label="Effect"></select>
+  <button id="save" disabled>Save to mouse</button>
+</div>
+<pre id="out"></pre>
+
+<script src="../src/hid.js"></script>
+<script src="../src/drivers/cosmicbyte-orcus.js"></script>
+<script>
+  'use strict';
+  const orcus = ICTUS.drivers.orcus;
+  const $ = (id) => document.getElementById(id);
+  const log = (line) => { $('out').textContent += line + '\n'; };
+  const hex = (d) => Array.from(d, (b) => b.toString(16).padStart(2, '0')).join(' ');
+  let link = null;
+
+  for (const e of orcus.effects) $('effect').add(new Option(`${e.value}: ${e.name}`, e.value));
+  $('effect').value = 13; // LED Off: easy to see against the usual Neon
+
+  $('connect').onclick = async () => {
+    try {
+      const [device] = await navigator.hid.requestDevice({ filters: [orcus.match] });
+      if (!device) return log('No device picked.');
+      const ok = device.collections.some((c) => c.usagePage === orcus.match.usagePage && c.usage === orcus.match.usage);
+      if (!ok) return log(`${device.productName}: no 0xFF01/1 collection; not the Orcus settings interface. Nothing sent.`);
+      // Log every packet on its way out, after the allow-list check in hid.js.
+      const inner = device.sendFeatureReport.bind(device);
+      device.sendFeatureReport = (id, data) => { log(`  report ${id}: 07 ${hex(data)}`); return inner(id, data); };
+      link = new ICTUS.hid.HidLink(device, { rules: orcus.rules });
+      await link.open();
+      log(`Connected: ${device.productName} (${device.vendorId.toString(16)}:${device.productId.toString(16)})`);
+      $('save').disabled = false;
+    } catch (error) { log(`Connect failed: ${error.message}`); }
+  };
+
+  $('save').onclick = async () => {
+    const settings = { ...orcus.defaults, effect: Number($('effect').value) };
+    log(`\nSaving ${orcus.effects[settings.effect].name} at ${new Date().toLocaleTimeString()}`);
+    $('save').disabled = true;
+    try {
+      const n = await orcus.apply(link, settings);
+      log(`Done: ${n} packets sent.`);
+    } catch (error) {
+      log(`FAILED after ${error.sentCount} of ${error.total} packets: ${error.message}`);
+    } finally { $('save').disabled = false; }
+  };
+</script>
+</body>
+</html>

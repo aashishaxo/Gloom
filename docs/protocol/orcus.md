@@ -180,3 +180,13 @@ green, purple, cyan, red; `DPI0..5` in `configReset.ini`) and the unexplained bi
 The lighting set: `0x1C`, `0x1D`, `0x20`–`0x31`, `0x33`, `0x3A`, `0x3E`, `0x3F`.
 Fixtures: `tests/fixtures/orcus-lighting.json` (70 recorded uploads, settings with colour levels
 un-inverted, and every lighting byte as recorded).
+
+## Lighting-only writes (2026-12-20)
+
+Confirmed on the mouse with `spike/orcus-save-test.html` (Helium, Cosmic Byte app closed): a save
+that sends only the lighting chunks, framed like the app's own upload (`GET_REPORT` 7, `03` to
+`0x0001`, the chunks at `0x1C`, `0x20`, `0x28`, `0x30`, `0x33`, `0x3A`, `0x3E`, each followed by
+`00`, then `10` and the final `00`), changes the lighting. The user saved LED Off and then Cycle
+Breathing: the mouse showed each; DPI + and − and the side buttons behaved as before; the lighting
+stayed after unplugging and replugging. So the mouse accepts partial and unaligned writes, and
+ICTUS never needs to know the rest of the memory.
