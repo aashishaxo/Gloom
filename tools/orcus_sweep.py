@@ -84,23 +84,27 @@ def run_app(wait):
     stop_app()
 
 
-def record_step(hub, device, pcap, wait):
+def start_capture(hub, device, pcap):
+    """Record the mouse until stopped. USBPcapCMD can take a few seconds to start listening."""
     cap = subprocess.Popen([str(USBPCAP), "-d", f"\\\\.\\USBPcap{hub}", "--devices", str(device),
                             "--inject-descriptors", "-o", str(pcap)],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
-        time.sleep(1.5)
-        run_app(wait)
-        time.sleep(1.0)
-    finally:
-        cap.kill()
-        cap.wait()
+    time.sleep(4)
+    return cap
+
+
+def stop_capture(cap):
+    subprocess.run(["taskkill", "/PID", str(cap.pid), "/T", "/F"], capture_output=True)
+    cap.wait()
     time.sleep(0.5)
+
+
+def step_uploads(pcap, launches):
+    """For each launch time, the uploads that started after it and before the next launch."""
     found = decode.uploads(str(pcap), with_complete=True) if pcap.exists() else []
-    if not found:
-        return {}, False
-    _, image, complete = found[-1]
-    return image, complete
+    bounds = launches + [float("inf")]
+    return [[(img, ok) for start, img, ok in found if bounds[i] <= start < bounds[i + 1]]
+            for i in range(len(launches))]
 
 
 def main():
@@ -125,23 +129,34 @@ def main():
     if BACKUP.exists():
         sys.exit(f"{BACKUP} exists: a previous sweep did not restore config.ini. Check it by hand.")
     BACKUP.write_bytes(original_bytes)
-    results = []
+    pcap = out.parent / f"{out.name}.pcap"
+    launches = []
+    cap = start_capture(hub, device, pcap)
     try:
         for n, (step, text) in enumerate(zip(steps, texts)):
             CONFIG.write_bytes(text.encode("latin-1"))
-            label = re.sub(r"[^\w-]", "_", step["label"])
-            pcap = out.parent / f"{out.name}-{n:02d}-{label}.pcap"
-            image, complete = record_step(hub, device, pcap, wait)
+            launches.append(time.time())
+            run_app(wait)
+            print(f"{n:02d} {step['label']}: app run done")
+        stop_capture(cap)
+        cap = None
+        results = []
+        for n, (step, text, ups) in enumerate(zip(steps, texts, step_uploads(pcap, launches))):
+            image, complete = (ups[-1] if ups else ({}, False))
+            if len(ups) != 1:
+                complete = False  # none recorded, or more than one: don't trust this step
             results.append({"label": step["label"], "set": step["set"], "config": section_values(text),
                             "image": {f"0x{a:04x}": f"{v:02x}" for a, v in sorted(image.items())},
-                            "complete": complete})
+                            "complete": complete, "uploads": len(ups)})
             base = results[0]["image"]
             changed = {a: (base.get(a), v) for a, v in results[-1]["image"].items() if base.get(a) != v}
-            state = "complete" if complete else "INCOMPLETE"
+            state = "complete" if complete else f"NOT USABLE ({len(ups)} uploads)"
             print(f"{n:02d} {step['label']}: {len(image)} bytes, {state}; vs first: "
                   + (", ".join(f"{a} {o}->{v}" for a, (o, v) in changed.items()) or "no change"))
-            out.with_suffix(".json").write_text(json.dumps(results, indent=1), encoding="utf-8")
+        out.with_suffix(".json").write_text(json.dumps(results, indent=1), encoding="utf-8")
     finally:
+        if cap is not None:
+            stop_capture(cap)
         if app_running():
             stop_app()
         CONFIG.write_bytes(original_bytes)

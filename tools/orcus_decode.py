@@ -42,9 +42,10 @@ def uploads(pcap, with_complete=False):
     for frame, t, kind, b in reports(pcap):
         if kind != "SET":
             continue
-        start = t if start is None else start
         cmd = b[2]
         if cmd == 0x03:
+            # An upload starts with its first load; the lone 00 the app sends after 10 is not one.
+            start = t if start is None else start
             chunk.append(b)
         elif cmd == 0x09:
             base = b[5] << 8 | b[4]

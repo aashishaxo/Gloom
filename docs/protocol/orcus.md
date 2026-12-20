@@ -141,3 +141,40 @@ controls listed are the ones the Backlight tab shows for that effect:
 - Colour ticks `CYC_7COL_EN`: bit n set = colour n+1 is used (127 = all seven).
 - Symmetry `LED_FEATURE_SYMMETRY`: 0 or 1.
 - Direction `LED_FEATURE_DIREC`: Clockwise 0, Anti Clockwise 1, Two way 2, Overwrite 3.
+
+## Lighting map (2026-12-20)
+
+From two sweeps with `tools/orcus_sweep.py` (77 app launches, every one recorded completely): one
+`[ShareData]` value changed per launch, the app's upload compared with the unchanged one
+(`tools/orcus_map.py`). Colours are stored inverted: `s = 15 - level`, level 0 to 15.
+
+| Address | Bits | Holds |
+|---|---|---|
+| `0x1C` | 7 | always 1 |
+| `0x1C` | 4–6 | effect code: `LED_TYPE` 0–7 → 0–7; 8–11 → 0–3 (with `0x33` bit 7); Button Response (12) → 1; LED Off (13) → 0 |
+| `0x1C` | 0–3 | speed 0–5; Button Response: 8 + speed; LED Off: always 7 |
+| `0x1D` | 0–6 | colour ticks, `CYC_7COL_EN` (bit n = colour n+1) |
+| `0x1D` | 7 | always 1, meaning unknown |
+| `0x20`–`0x31` | 4–7 | colours 1–6, three bytes each (R, G, B), `s` per channel |
+| `0x20`–`0x31` | 0–3 | **DPI stage colours** 1–6 (`DPIn_R/G/B`, not inverted), same layout |
+| `0x33` | 7 | 1 for `LED_TYPE` 8–11, else 0 |
+| `0x33` | 0–6 | always `0x7F`, meaning unknown |
+| `0x3A` | 6 | symmetry |
+| `0x3A` | 4–5 | direction: Clockwise 0, Anti Clockwise 1, Two way 2, Overwrite 3 |
+| `0x3A` | 7, 0–3 | always `0x07`, meaning unknown |
+| `0x3E` | 4–7, 0–3 | colour 7 red, green (`s`) |
+| `0x3F` | 4–7 | brightness 0–6 |
+| `0x3F` | 0–3 | colour 7 blue (`s`) |
+
+Effect byte examples: Neon at speed 4 = `E4`; Ripple (10) at speed 4 = `A4` with `0x33` = `FF`;
+Button Response at speed 0 = `98`; LED Off = `87` at any speed.
+
+**Clean-byte check:** polling rate moved `0x1E`, DPI stage `0x18`, DPI value `0x15`, DPI stage
+on/off `0x19`; scroll speed and sensitivity moved nothing in the upload. None of these touch a
+lighting byte. DPI stage 1's red moved the low nibble of `0x20`: **the DPI stage colours share
+bytes `0x20`–`0x31` with the lighting colours**, and `0x1D`, `0x33` and `0x3A` hold bits that no
+recording ever changed. Under the shared-byte rule (spec, 2026-12-20) this went to the user.
+
+The lighting set: `0x1C`, `0x1D`, `0x20`–`0x31`, `0x33`, `0x3A`, `0x3E`, `0x3F`.
+Fixtures: `tests/fixtures/orcus-lighting.json` (70 recorded uploads, settings with colour levels
+un-inverted, and every lighting byte as recorded).
