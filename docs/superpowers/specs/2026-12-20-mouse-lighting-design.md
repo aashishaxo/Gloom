@@ -75,6 +75,11 @@ From `docs/protocol/orcus.md` and the app's files (`C:\Program Files (x86)\Cosmi
   non-lighting setting, or bits no lighting control changes, work stops and the user decides.
   The mouse can't be read, so ICTUS can't keep bits it does not know, and a guess could silently
   change DPI, polling rate or buttons.
+  **Applied 2026-12-20:** the DPI stage colours share bytes `0x20`–`0x31` with lighting colours
+  1–6, and `0x1D`, `0x33`, `0x3A` hold bits no recording ever changed (`docs/protocol/orcus.md`,
+  "Lighting map"). The user chose to leave the DPI colours alone for now: ICTUS writes them as
+  the factory colours (the user's current ones) and the unexplained bits as recorded, and shows
+  no DPI colour controls.
 - The app's colour picker is a dialog of 10 fixed swatches (red, pink, purple, blue, sky blue,
   cyan, teal, green, yellow, orange) with OK and Cancel (`skin_selcolor.ini`,
   `skins\color_normal.jpg`). The factory cycle colours in `[ShareData]`, such as (15,0,11) and

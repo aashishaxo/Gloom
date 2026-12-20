@@ -173,7 +173,9 @@ Button Response at speed 0 = `98`; LED Off = `87` at any speed.
 on/off `0x19`; scroll speed and sensitivity moved nothing in the upload. None of these touch a
 lighting byte. DPI stage 1's red moved the low nibble of `0x20`: **the DPI stage colours share
 bytes `0x20`–`0x31` with the lighting colours**, and `0x1D`, `0x33` and `0x3A` hold bits that no
-recording ever changed. Under the shared-byte rule (spec, 2026-12-20) this went to the user.
+recording ever changed. Under the shared-byte rule (spec, 2026-12-20) this went to the user,
+who chose to leave the DPI colours for now: ICTUS writes the factory DPI colours (blue, yellow,
+green, purple, cyan, red; `DPI0..5` in `configReset.ini`) and the unexplained bits as recorded.
 
 The lighting set: `0x1C`, `0x1D`, `0x20`–`0x31`, `0x33`, `0x3A`, `0x3E`, `0x3F`.
 Fixtures: `tests/fixtures/orcus-lighting.json` (70 recorded uploads, settings with colour levels
