@@ -1,4 +1,4 @@
-// ICTUS WebHID link: the only place that sends bytes to a device.
+// Gloom WebHID link: the only place that sends bytes to a device.
 // Every report is checked against the driver's allow-list before it leaves; commands go out one
 // at a time, and each request takes the device's next reply (skipping unprompted reports).
 (function () {
@@ -105,6 +105,6 @@
   }
 
   const api = { isAllowed, HidLink, BlockedReportError, TimeoutError };
-  (globalThis.ICTUS = globalThis.ICTUS || {}).hid = api;
+  (globalThis.Gloom = globalThis.Gloom || {}).hid = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();

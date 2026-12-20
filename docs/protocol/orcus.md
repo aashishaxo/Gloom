@@ -41,7 +41,7 @@ About 10–20 ms between requests.
 6. Sends command `10`.
 
 **Every launch of the vendor app rewrites the mouse's whole settings memory from the app's own
-saved settings.** So once ICTUS is in use, opening the Cosmic Byte app will overwrite what ICTUS
+saved settings.** So once Gloom is in use, opening the Cosmic Byte app will overwrite what Gloom
 set.
 
 ## Memory written at startup (non-zero part)
@@ -123,7 +123,7 @@ controls listed are the ones the Backlight tab shows for that effect:
 | 9 | Star Trek | none |
 | 10 | Ripple | Speed, Clockwise / Anti Clockwise |
 | 11 | Enraptured | Speed |
-| 12 | Button Response | none on the right; a reaction menu beside each button on the mouse picture (`LED_REACT_*`, per profile, not handled by ICTUS) |
+| 12 | Button Response | none on the right; a reaction menu beside each button on the mouse picture (`LED_REACT_*`, per profile, not handled by Gloom) |
 | 13 | LED Off | none |
 
 "Single Breath" and "Cycle Color" in the app's shared text file are not offered for the Orcus.
@@ -174,7 +174,7 @@ on/off `0x19`; scroll speed and sensitivity moved nothing in the upload. None of
 lighting byte. DPI stage 1's red moved the low nibble of `0x20`: **the DPI stage colours share
 bytes `0x20`–`0x31` with the lighting colours**, and `0x1D`, `0x33` and `0x3A` hold bits that no
 recording ever changed. Under the shared-byte rule (spec, 2026-12-20) this went to the user,
-who chose to leave the DPI colours for now: ICTUS writes the factory DPI colours (blue, yellow,
+who chose to leave the DPI colours for now: Gloom writes the factory DPI colours (blue, yellow,
 green, purple, cyan, red; `DPI0..5` in `configReset.ini`) and the unexplained bits as recorded.
 
 **Colour layout evidence.** The sweep moved only colour 1's red (`0x20`); the rest of the colour
@@ -201,7 +201,7 @@ that sends only the lighting chunks, framed like the app's own upload (`GET_REPO
 `00`, then `10` and the final `00`), changes the lighting. The user saved LED Off and then Cycle
 Breathing: the mouse showed each; DPI + and − and the side buttons behaved as before; the lighting
 stayed after unplugging and replugging. So the mouse accepts partial and unaligned writes, and
-ICTUS never needs to know the rest of the memory.
+Gloom never needs to know the rest of the memory.
 
 ## Mouse page check (2026-12-20)
 

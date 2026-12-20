@@ -1,4 +1,4 @@
-// ICTUS driver: Ant Esports MK1300 V2 keyboard (36AE:FE9C), lighting: built-in effects and per-key colours.
+// Gloom driver: Ant Esports MK1300 V2 keyboard (36AE:FE9C), lighting: built-in effects and per-key colours.
 // Protocol notes: docs/protocol/lighting.md. Commands are 64-byte output reports with no report ID
 // on the vendor collection (usage page 0xFF00, usage 2): byte 0 = 0x06, byte 1 = command.
 (function () {
@@ -99,7 +99,7 @@
     return data;
   }
 
-  // Byte 7 is the effect; effectFor keeps it to the effects ICTUS offers.
+  // Byte 7 is the effect; effectFor keeps it to the effects Gloom offers.
   function encodeReadEffect(value) {
     const data = new Uint8Array(64);
     data.set([0x06, CMD_READ_EFFECT, 0x00, 0x00, 0x00, 0x01, 0x00, effectFor(value).value]);
@@ -123,7 +123,7 @@
       clamp(settings.brightness, 4),
       clamp(settings.speed, 4),
       // Direction. The vendor app's Stream/Wave arrows send 0 or 1, but this keyboard ignores the
-      // byte (2026-12-19), so ICTUS offers no direction and sends the app's no-arrow value.
+      // byte (2026-12-19), so Gloom offers no direction and sends the app's no-arrow value.
       0x01,
       // Only effects with a colour setting get the flag: on Meteor and the like it replaces their
       // own colours with one colour, which the vendor app never does.
@@ -256,7 +256,7 @@
     brightnessIgnored, read, readEffect, readCurrent, apply,
     encodeReadKeyColours, encodeKeyColour, readKeyColours, setKeyColours,
   };
-  const ns = (globalThis.ICTUS = globalThis.ICTUS || {});
+  const ns = (globalThis.Gloom = globalThis.Gloom || {});
   (ns.drivers = ns.drivers || {}).mk1300v2 = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();

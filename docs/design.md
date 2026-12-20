@@ -1,7 +1,7 @@
 # Peripheral Panel: design
 
 Date: 2026-12-17. Status: approved 2026-12-19; phase 0 done.
-Project folder: `D:\ICTUS` (git repo).
+Project folder: `D:\Gloom` (git repo).
 
 ## Intent
 
@@ -32,19 +32,19 @@ mapping, DPI and similar) set from one web page, with **nothing running in the b
 (mouse), then button remaps, then macros. Each lands as soon as it works, so the most-used
 settings are usable first.
 
-**Keyboard scope (2026-12-19):** the keyboard part of ICTUS is lighting only: the built-in
+**Keyboard scope (2026-12-19):** the keyboard part of Gloom is lighting only: the built-in
 effects and per-key colours (the vendor app's Custom lighting). The user dropped key binds and
 macros for the keyboard; what was learned about their commands stays in
 `docs/protocol/lighting.md` ("Key map and macros"). Remaps and macros remain planned for the mouse.
 
-**Mouse scope (2026-12-20):** the mouse part of ICTUS is lighting only for now: exactly the
+**Mouse scope (2026-12-20):** the mouse part of Gloom is lighting only for now: exactly the
 Cosmic Byte app's built-in effects for the Orcus and the controls the app shows for each
 (`mouse.html`). Macros are dropped for the mouse too, which replaces the note above. DPI stages,
-buttons and polling rate are undecided; the user will say. ICTUS writes only the lighting bytes
+buttons and polling rate are undecided; the user will say. Gloom writes only the lighting bytes
 of the mouse's memory, framed like the app's own upload, so DPI and buttons stay as the app left
 them; the DPI stage colours share those bytes and are written as the factory colours, with no
 DPI colour controls (user, 2026-12-20). Per-button lighting for Button Response stays as the app
-saved it. The mouse can't be read, so the page shows ICTUS's last save or the factory lighting.
+saved it. The mouse can't be read, so the page shows Gloom's last save or the factory lighting.
 Design: `docs/superpowers/specs/2026-12-20-mouse-lighting-design.md`.
 
 ## Non-goals
@@ -53,7 +53,7 @@ Design: `docs/superpowers/specs/2026-12-20-mouse-lighting-design.md`.
 - Animations that run in lockstep across both devices, music/screen-reactive lighting.
 - Remaps the device firmware cannot store (OS-level remapping).
 - Supporting other devices. The driver layout should make adding one possible, nothing more.
-- Hosting the page online. ICTUS is a local HTML file the user opens when they want to change
+- Hosting the page online. Gloom is a local HTML file the user opens when they want to change
   lighting or key binds, and closes after (decided 2026-12-19). A hosted site with support for
   more devices may come later, as a separate decision.
 - Firmware updates.
@@ -105,8 +105,8 @@ Design: `docs/superpowers/specs/2026-12-20-mouse-lighting-design.md`.
   disk; no local server is needed.
 - Browser on this PC: Helium 159 (daily browser, used for phase 0) and Edge 159 are installed;
   Chrome is not. Windows still sends `.html` files to Brave, which is no longer installed, so
-  double-clicking `index.html` is unreliable. ICTUS is opened from a desktop shortcut that starts
-  Helium with `file:///D:/ICTUS/index.html`. Edge is the fallback (WebHID is supported there too).
+  double-clicking `index.html` is unreliable. Gloom is opened from a desktop shortcut that starts
+  Helium with `file:///D:/Gloom/index.html`. Edge is the fallback (WebHID is supported there too).
 
 ## Approaches considered
 
@@ -168,12 +168,12 @@ Phase 1 decides the final feature list: the page exposes only what the protocol 
 For each feature, also test whether it survives **closing the vendor app and replugging the
 device**; a feature that only works while the app is open is app-emulated and out of scope.
 
-**Keyboard lighting result (2026-12-19):** protocol confirmed by capture and then by ICTUS on the
-keyboard itself (`docs/protocol/lighting.md`). ICTUS sets effect, brightness, speed and colour,
+**Keyboard lighting result (2026-12-19):** protocol confirmed by capture and then by Gloom on the
+keyboard itself (`docs/protocol/lighting.md`). Gloom sets effect, brightness, speed and colour,
 and loads each effect's own saved settings, as the vendor app does. With the vendor app closed,
 the saved lighting survived unplugging the keyboard and restarting the laptop, so no separate
 save command is needed. Two vendor controls behave differently on the keyboard than the app
-suggests, so ICTUS shows them differently: Direction is left out (the keyboard ignores it:
+suggests, so Gloom shows them differently: Direction is left out (the keyboard ignores it:
 Stream always runs right, Wave down), and Breathing's brightness is greyed out while a colour
 is chosen (the keyboard ignores it then; it works with the colour off).
 
@@ -219,8 +219,8 @@ written until it is pressed), **Profiles** (save/load/export JSON). Clear errors
 lacks WebHID, the device is unplugged or a write fails. Visual design: mockup in `D:\extra`
 first, shown to the user with screenshots before building it out.
 
-**Keyboard page (2026-12-19):** built from the approved mockup (`D:\extra\ictus-mockup`, brief
-`ICTUS-ui-brief.md`): a drawing of the keyboard lit with the chosen effect (ICTUS's own
+**Keyboard page (2026-12-19):** built from the approved mockup (`D:\extra\gloom-mockup`, brief
+`Gloom-ui-brief.md`): a drawing of the keyboard lit with the chosen effect (Gloom's own
 approximation, labelled as such), the controls, and the bytes Save will send. Fonts are local
 (Manrope and JetBrains Mono, SIL Open Font License, in `fonts/`).
 
@@ -229,7 +229,7 @@ approximation, labelled as such), the controls, and the bytes Save will send. Fo
 devices' light, which spills onto the stage and lights the page around it (the previews set the
 average colour on `[data-ambient]` elements). Added: keys typed while not connected light white on
 the keyboard drawing, a row of the keys just typed, a strip on each effect tile showing that
-effect (ICTUS's preview, played under the pointer, `src/strips.js`), and a save bar that stays at
+effect (Gloom's preview, played under the pointer, `src/strips.js`), and a save bar that stays at
 the bottom of the window. The drawings, controls, ids and what Save sends are unchanged.
 Later that day the keyboard drawing took the look of the MK1300 V2 family: a thin rim, and two
 shine-through legends per keycap in a bold sans at the top (the shifted symbol, or the numpad's

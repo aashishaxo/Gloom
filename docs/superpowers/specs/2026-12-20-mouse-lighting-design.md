@@ -5,14 +5,14 @@ user's answers are in (per-button lighting left alone, colour choice, shared-byt
 
 ## Intent
 
-The user wants to stop depending on the Cosmic Byte app ("Gaming Mouse 3.0"). For now ICTUS takes
+The user wants to stop depending on the Cosmic Byte app ("Gaming Mouse 3.0"). For now Gloom takes
 over the mouse's **lighting only**: the user's words were "just copy the rgb effects that are given
-in the factory app and that's it for now". The user picks an effect on the ICTUS page, saves it to
+in the factory app and that's it for now". The user picks an effect on the Gloom page, saves it to
 the mouse and closes the page; the mouse keeps it with nothing running.
 
 ## Goals
 
-- A Mouse page in ICTUS, reached from the device switcher that now shows "Mouse: Not supported
+- A Mouse page in Gloom, reached from the device switcher that now shows "Mouse: Not supported
   yet".
 - Exactly the lighting effects the Cosmic Byte app offers for the Orcus, under the app's names,
   in the app's order. For each effect, exactly the controls the app shows for it, with the same
@@ -39,11 +39,11 @@ the mouse and closes the page; the mouse keeps it with nothing running.
   dropdown beside each button for some effects (`K1..K9_REACT_EN`/`_TYPE` in `skin_color.ini`;
   drawn in `skins\led_normal.jpg`). The app stores them per profile (`LED_REACT_EN0..11`,
   `LED_REACT_TYPE0..11` under `[Config0]`–`[Config3]`), probably beside the button assignments.
-  ICTUS offers every effect, Button Response included, but never writes these settings: the
+  Gloom offers every effect, Button Response included, but never writes these settings: the
   mouse keeps whatever the app last saved. This keeps lighting saves away from button bytes.
 - Sync lighting with the keyboard.
 - Editing the DPI stage colours. The "DPI Breathing" effect (if the app offers it for this mouse)
-  shows them; ICTUS leaves them as they are. They belong to the DPI feature, if it comes.
+  shows them; Gloom leaves them as they are. They belong to the DPI feature, if it comes.
 
 ## Anti-goals (a failure even if it works)
 
@@ -63,21 +63,21 @@ From `docs/protocol/orcus.md` and the app's files (`C:\Program Files (x86)\Cosmi
 - The app writes chunks of 1 to 8 bytes. Most start on 8-byte boundaries, but it also writes
   1-, 2- and 3-byte chunks at `0x0001`, `0x006E`, `0x0078`, `0x007F`.
 - **The mouse can't be read.** The app sends one `GET_REPORT` at startup (answer
-  `07 00 52 09 37 00 03 77`, meaning unknown) and never reads settings back. So ICTUS can't show
+  `07 00 52 09 37 00 03 77`, meaning unknown) and never reads settings back. So Gloom can't show
   what lighting is on the mouse now.
 - The app rewrites the mouse's whole settings memory (685 bytes, about 2.6 s) at every launch and
-  every change. **Opening the Cosmic Byte app later replaces ICTUS's lighting with the app's own
+  every change. **Opening the Cosmic Byte app later replaces Gloom's lighting with the app's own
   saved lighting.**
 - Lighting bytes seen changing so far: `0x001C` and `0x0033`. The rest is unmapped. `0x001C`
   went `f3 → b3 → e3 → e4` while the saved effect went 7 → 6 and speed 3 → 4: the low nibble
   looks like speed; the top bits are not yet explained.
 - **Shared-byte rule (decided 2026-12-20).** If any byte that holds lighting also holds part of a
   non-lighting setting, or bits no lighting control changes, work stops and the user decides.
-  The mouse can't be read, so ICTUS can't keep bits it does not know, and a guess could silently
+  The mouse can't be read, so Gloom can't keep bits it does not know, and a guess could silently
   change DPI, polling rate or buttons.
   **Applied 2026-12-20:** the DPI stage colours share bytes `0x20`–`0x31` with lighting colours
   1–6, and `0x1D`, `0x33`, `0x3A` hold bits no recording ever changed (`docs/protocol/orcus.md`,
-  "Lighting map"). The user chose to leave the DPI colours alone for now: ICTUS writes them as
+  "Lighting map"). The user chose to leave the DPI colours alone for now: Gloom writes them as
   the factory colours (the user's current ones) and the unexplained bits as recorded, and shows
   no DPI colour controls.
 - The app's colour picker is a dialog of 10 fixed swatches (red, pink, purple, blue, sky blue,
@@ -88,7 +88,7 @@ From `docs/protocol/orcus.md` and the app's files (`C:\Program Files (x86)\Cosmi
 - The mouse lights up through the honeycomb holes around the logo at the back (the app's
   picture, `skins\led_normal.jpg`). That is what the preview draws.
 - The app runs without elevation (`asInvoker`) and does not start with Windows, so launches for
-  the sweeps need no UAC click, and a reboot does not overwrite ICTUS's lighting.
+  the sweeps need no UAC click, and a reboot does not overwrite Gloom's lighting.
 - The app keeps its settings in `skins\config\config.ini` (Everyone has full control, so it can be
   edited without admin); `configReset.ini` is the factory copy. Lighting lives in `[ShareData]`:
   `LED_TYPE`, `LED_BRIGHT`, `LED_CYCTIME`/`LED_CYC_TIME`, `LED_USER0..6_R/G/B` (0 to 15),
@@ -109,12 +109,12 @@ From `docs/protocol/orcus.md` and the app's files (`C:\Program Files (x86)\Cosmi
 1. **A. Write only the lighting bytes (chosen by the user, 2026-12-20).** Send only the
    memory bytes that hold lighting, using the app's own commands (`03`, `09`, `00`, then `10`),
    in chunks that cover lighting bytes and nothing else, so no neighbouring byte is ever
-   rewritten. DPI and buttons stay as the app left them, and ICTUS never needs to know them.
+   rewritten. DPI and buttons stay as the app left them, and Gloom never needs to know them.
    Risk: the app never does a partial write; the mouse may ignore one, or need the late
    `0x006E`–`0x007F` writes to accept it. One test settles it.
-2. **B. Rewrite the whole memory, like the app (fallback).** ICTUS keeps a recorded copy of the
+2. **B. Rewrite the whole memory, like the app (fallback).** Gloom keeps a recorded copy of the
    mouse's full memory, changes the lighting bytes and writes all of it. Proven to work. But the
-   copy is frozen: if DPI or buttons change later, an ICTUS save quietly puts the old ones back;
+   copy is frozen: if DPI or buttons change later, a Gloom save quietly puts the old ones back;
    each save takes about 3 s. Used only if the test shows A does not work, and then only after
    telling the user.
 3. **C. Rebuild the whole memory from scratch.** Rejected: needs the DPI and button research the
@@ -168,26 +168,26 @@ no reply.
   the keyboard page and `app.js` stay untouched. The device switcher on both pages links between
   them.
 - Layout follows the keyboard page: Connect, a preview of the mouse lit with the chosen effect
-  (ICTUS's approximation, labelled as such), the effect list, that effect's controls, the bytes
+  (Gloom's approximation, labelled as such), the effect list, that effect's controls, the bytes
   Save will send, and Save. For Button Response, a line saying the per-button settings stay as
   the Cosmic Byte app saved them.
-- *(My call)* Because the mouse can't be read, the page shows the lighting ICTUS last saved to
+- *(My call)* Because the mouse can't be read, the page shows the lighting Gloom last saved to
   the mouse (kept in the browser's `localStorage`); the first time, the app's factory lighting
-  from `configReset.ini`, with a line saying ICTUS can't read the mouse.
-- A short note that opening the Cosmic Byte app replaces ICTUS's lighting.
+  from `configReset.ini`, with a line saying Gloom can't read the mouse.
+- A short note that opening the Cosmic Byte app replaces Gloom's lighting.
 - Mockup in `D:\extra` first, matching the keyboard page, with screenshots shown to the user
   before it is built.
 
 ### Step 5: check on the mouse
 
-Each effect saved from ICTUS looks as it does when set from the app; DPI and buttons unaffected;
+Each effect saved from Gloom looks as it does when set from the app; DPI and buttons unaffected;
 lighting survives unplugging and a restart with the app closed. Record the result in
 `docs/protocol/orcus.md` and the mouse scope in `docs/design.md`; update the README's device table.
 
 ## Calls Claude made (the user can overrule)
 
 - Separate `mouse.html` rather than a second view inside `index.html`.
-- Page starts from the lighting ICTUS last saved (or the factory lighting the first time).
+- Page starts from the lighting Gloom last saved (or the factory lighting the first time).
 - Research mostly by editing the app's `config.ini`, with a clean-byte check on the neighbouring
   non-lighting settings.
 - A failed approach-A test stops work for the user's decision before falling back to B.

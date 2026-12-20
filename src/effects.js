@@ -1,5 +1,5 @@
-// ICTUS preview: how each of the keyboard's 16 built-in effects, and Custom lighting, is drawn on the page.
-// These are ICTUS's own approximations from the effect names; the keyboard runs its own firmware
+// Gloom preview: how each of the keyboard's 16 built-in effects, and Custom lighting, is drawn on the page.
+// These are Gloom's own approximations from the effect names; the keyboard runs its own firmware
 // animation, which may differ (the page says so next to the preview).
 // sample(effect, key, t, ctx) returns { rgb: [r, g, b] in 0..1, i: intensity 0..1 }.
 (function () {
@@ -153,7 +153,7 @@
   }
 
   const api = { sample, strip, hsv, hexRgb, LEVEL, RATE, PRESS_EFFECTS: new Set([11, 12, 13]) };
-  const ns = (globalThis.ICTUS = globalThis.ICTUS || {});
+  const ns = (globalThis.Gloom = globalThis.Gloom || {});
   ns.effects = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();

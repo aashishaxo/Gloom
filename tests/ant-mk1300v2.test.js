@@ -71,7 +71,7 @@ test('encodeLight clamps', () => {
 });
 
 // The vendor app's Stream and Wave arrows send 0 or 1, but the keyboard ignores the byte (seen
-// 2026-12-19: Stream always runs right, Wave always down). ICTUS sends the app's no-arrow value.
+// 2026-12-19: Stream always runs right, Wave always down). Gloom sends the app's no-arrow value.
 test('encodeLight always sends direction 1, the vendor app\'s value with no arrow chosen', () => {
   for (const effect of kb.effects) {
     assert.equal(kb.encodeLight({ ...kb.defaults, effect: effect.value, direction: 0 })[10], 1, effect.name);
@@ -97,7 +97,7 @@ test('only Custom lighting is per-key', () => {
   assert.deepEqual(custom, { value: 16, name: 'Custom lighting', brightness: false, speed: false, color: false, maxSpeed: 4, perKey: true });
 });
 
-// Seen 2026-12-19, in ICTUS and in the vendor app: Rain at speed 4 leaves every key dark.
+// Seen 2026-12-19, in Gloom and in the vendor app: Rain at speed 4 leaves every key dark.
 test('only Rain stops below speed 4', () => {
   for (const effect of kb.effects) assert.equal(effect.maxSpeed, effect.name === 'Rain' ? 3 : 4, effect.name);
 });
@@ -182,7 +182,7 @@ test('readCurrent names the effect with 0A, then reads that effect\'s own record
     [[0x06, 0x0A, 0, 0, 0, 0, 0, 0], [0x06, 0x16, 0x00, 0x00, 0x00, 0x01, 0x00, 0x02]]);
 });
 
-test('readCurrent stops after 0A when the keyboard is on an effect ICTUS does not offer', async () => {
+test('readCurrent stops after 0A when the keyboard is on an effect Gloom does not offer', async () => {
   const fake = new FakeDevice();
   fake.onSend = () => fake.reply(Array.from(fromHex('aa0a0b0000010011040203010800ff3c'.padEnd(128, '0'))));
   const link = new HidLink(fake, { rules: kb.rules, isUnsolicited: kb.isUnsolicited });
@@ -203,7 +203,7 @@ test('decodeLight reads bytes 7-15', () => {
     { effect: 7, brightness: 4, speed: 2, direction: 0, colorOn: true, color: '#ff0000' });
 });
 
-// Seen 2026-12-19 after ICTUS wrote Breathing `02 00 00 00 01 00 59 ff 3d`: the keyboard answered
+// Seen 2026-12-19 after Gloom wrote Breathing `02 00 00 00 01 00 59 ff 3d`: the keyboard answered
 // the read with length 0A and `ff` where the colour flag and colour index belong.
 test('decodeLight leaves the colour unknown when the reply is not the 11-byte layout', () => {
   const short = fromHex('aa0a0a00000100020000' + '00ff59ff3d00'.padEnd(108, '0'));

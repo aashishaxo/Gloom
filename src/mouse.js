@@ -1,13 +1,14 @@
-// ICTUS Mouse page: set the Cosmic Byte Orcus's built-in lighting. The mouse can't report its
-// lighting, so the page shows what ICTUS saved last (kept in this browser), or the factory lighting.
+// Gloom Mouse page: set the Cosmic Byte Orcus's built-in lighting. The mouse can't report its
+// lighting, so the page shows what Gloom saved last (kept in this browser), or the factory lighting.
 // Pure helpers are exported for tests; the DOM code runs only in a browser.
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'ictus.orcus.lighting';
+  const STORAGE_KEY = 'gloom.orcus.lighting';
+  const OLD_KEY = 'ictus.orcus.lighting'; // the key until 2026-12-20, when the project was called ICTUS
 
   function driver() {
-    const ns = globalThis.ICTUS;
+    const ns = globalThis.Gloom;
     if (ns && ns.drivers && ns.drivers.orcus) return ns.drivers.orcus;
     return require('./drivers/cosmicbyte-orcus.js');
   }
@@ -16,17 +17,24 @@
   const toLevel = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) >> 4);
   const fromLevel = (rgb) => '#' + rgb.map((v) => (v * 17).toString(16).padStart(2, '0')).join('');
 
-  // What ICTUS saved last; any field that is missing or out of range falls back to the factory value.
+  // What Gloom saved last; any field that is missing or out of range falls back to the factory value.
   function loadSaved(storage) {
     const orcus = driver();
     let stored = null;
     try {
-      stored = JSON.parse(storage.getItem(STORAGE_KEY));
+      // A save kept under the old key moves to the new one; a save under the new key wins.
+      let raw = storage.getItem(STORAGE_KEY);
+      const old = storage.getItem(OLD_KEY);
+      if (old !== null) {
+        if (raw === null) storage.setItem(STORAGE_KEY, (raw = old));
+        storage.removeItem(OLD_KEY);
+      }
+      stored = JSON.parse(raw);
     } catch {
       stored = null;
     }
-    if (!stored || typeof stored !== 'object') return { settings: orcus.normalize(orcus.defaults), fromIctus: false };
-    return { settings: orcus.normalize(stored), fromIctus: true };
+    if (!stored || typeof stored !== 'object') return { settings: orcus.normalize(orcus.defaults), fromGloom: false };
+    return { settings: orcus.normalize(stored), fromGloom: true };
   }
 
   function rememberSaved(storage, settings) {
@@ -56,7 +64,7 @@
   // Same check as the keyboard page (app.js isn't loaded here: it runs the keyboard page).
   function supportMessage(nav, isSecure) {
     if (!nav || !('hid' in nav)) {
-      return 'ICTUS needs a desktop Chromium browser with WebHID, such as Chrome, Edge or Helium.';
+      return 'Gloom needs a desktop Chromium browser with WebHID, such as Chrome, Edge or Helium.';
     }
     if (!isSecure) return 'Open this page from a file or localhost, not a plain http address.';
     return null;
@@ -68,7 +76,7 @@
   // ------------------------------------------------------------ the page
   function init() {
     const orcus = driver();
-    const { HidLink } = ICTUS.hid;
+    const { HidLink } = Gloom.hid;
     const $ = (id) => document.getElementById(id);
     const hex2 = (v) => v.toString(16).toUpperCase().padStart(2, '0');
     const same = (a, b) => a.every((v, i) => v === b[i]);
@@ -80,24 +88,24 @@
     ]);
     const NOTES = {
       9: 'Star Trek has no settings in the Cosmic Byte app.',
-      12: 'Each button lights up as set in the Cosmic Byte app\'s Button Response menus. ICTUS leaves those per-button settings as they are.',
+      12: 'Each button lights up as set in the Cosmic Byte app\'s Button Response menus. Gloom leaves those per-button settings as they are.',
       13: 'The mouse\'s lights stay off.',
     };
 
     let device = null;
     let link = null;
-    let held = null; // what the mouse has, as far as ICTUS knows
+    let held = null; // what the mouse has, as far as Gloom knows
     let shown = null; // what the controls show
-    let fromIctus = false;
+    let fromGloom = false;
     let slot = 0;
     let saving = false;
     let failure = null; // the last save that didn't finish, until one succeeds
     let paused = false;
     let lastBytes = new Map();
 
-    const preview = new ICTUS.MousePreview($('mouse'), orcus);
+    const preview = new Gloom.MousePreview($('mouse'), orcus);
     const STRIP_N = 28; // cells round the lit area on each effect tile's strip
-    const strips = new ICTUS.EffectStrips(drawStrip, STRIP_N * 6);
+    const strips = new Gloom.EffectStrips(drawStrip, STRIP_N * 6);
     const storage = (() => { try { return window.localStorage; } catch { return null; } })(); // blocked storage: nothing is remembered
     const fx = () => orcus.effects[shown.effect];
     const dirty = () => !!held && JSON.stringify(held) !== JSON.stringify(shown);
@@ -109,8 +117,8 @@
 
     function settledStatus() {
       if (dirty()) setStatus('dirty', 'Unsaved changes. The mouse keeps its old lighting until you save.');
-      else if (fromIctus) setStatus('idle', 'Showing what ICTUS saved last. The mouse can\'t report its own lighting.');
-      else setStatus('idle', 'Showing the factory lighting. The mouse can\'t report its own, and this browser has no ICTUS save yet.');
+      else if (fromGloom) setStatus('idle', 'Showing what Gloom saved last. The mouse can\'t report its own lighting.');
+      else setStatus('idle', 'Showing the factory lighting. The mouse can\'t report its own, and this browser has no Gloom save yet.');
     }
 
     // ------------------------------------------------------------ building the controls
@@ -151,7 +159,7 @@
     // Each effect tile shows one lap round the lit area with that effect, in the colours shown (the
     // factory colours before connecting).
     function drawStrip(canvas, effect, t) {
-      const cells = ICTUS.MousePreview.strip(orcus, shown || orcus.normalize(orcus.defaults), effect, t, STRIP_N);
+      const cells = Gloom.MousePreview.strip(orcus, shown || orcus.normalize(orcus.defaults), effect, t, STRIP_N);
       const g = canvas.getContext('2d');
       const w = canvas.width / STRIP_N;
       g.clearRect(0, 0, canvas.width, canvas.height);
@@ -266,9 +274,9 @@
       $('bytes-inline').textContent = [...bytes.values()].map(hex2).join(' ');
       $('bytes-rest').textContent = `${bytes.size} bytes, ${writes} writes`;
       $('bytes-note').textContent =
-        `Top row: memory address; middle: the value ICTUS writes there. The bytes go in ${writes} writes of up to 8 bytes, ` +
+        `Top row: memory address; middle: the value Gloom writes there. The bytes go in ${writes} writes of up to 8 bytes, ` +
         `the way the Cosmic Byte app writes them, after one byte 03 to address 01 and before an end command: ${packets} packets ` +
-        'of feature report 7 in all. The low half of bytes 20 to 31 holds the DPI stage colours: ICTUS writes the factory DPI colours there.';
+        'of feature report 7 in all. The low half of bytes 20 to 31 holds the DPI stage colours: Gloom writes the factory DPI colours there.';
     }
 
     function updateButtons() {
@@ -341,7 +349,7 @@
       const saved = loadSaved(storage);
       held = clone(saved.settings);
       shown = clone(saved.settings);
-      fromIctus = saved.fromIctus;
+      fromGloom = saved.fromGloom;
       slot = 0;
       setConnected(true);
       render();
@@ -364,7 +372,7 @@
         failure = null;
         if (link === usedLink) {
           held = clone(sending);
-          fromIctus = true;
+          fromGloom = true;
         }
         setStatus('ok', saveMessage({ total }));
       } catch (error) {
@@ -429,7 +437,7 @@
   }
 
   const api = { toLevel, fromLevel, loadSaved, rememberSaved, saveMessage, disconnectMessage, supportMessage, hasSettingsCollection };
-  (globalThis.ICTUS = globalThis.ICTUS || {}).mouse = api;
+  (globalThis.Gloom = globalThis.Gloom || {}).mouse = api;
   if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', init);
   if (typeof module !== 'undefined') module.exports = api;
 })();
