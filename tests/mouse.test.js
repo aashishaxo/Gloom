@@ -81,3 +81,19 @@ test('the page says outside the bytes panel that saves reset the DPI stage colou
   const visible = html.replace(/<details[\s\S]*?<\/details>/, '');
   assert.match(visible, /DPI stage colours go back to the factory colours/);
 });
+
+// The strip on each effect tile: one lap round the lit area.
+test('a mouse effect strip gives n colours in range, dark where the effect is dark', () => {
+  const { strip } = require('../src/mouse-preview.js');
+  const settings = orcus.normalize(orcus.defaults);
+  for (const e of orcus.effects) {
+    for (const t of [0, 1.35, 4.2]) {
+      const cells = strip(orcus, settings, e.value, t, 28);
+      assert.equal(cells.length, 28);
+      assert.ok(cells.every((c) => c === null || (c.length === 3 && c.every((v) => v >= 0 && v <= 255))), `${e.name} t ${t}`);
+    }
+  }
+  const named = (name) => orcus.effects.find((e) => e.name === name).value;
+  assert.ok(strip(orcus, settings, named('LED Off'), 1.35, 12).every((c) => c === null));
+  assert.ok(strip(orcus, settings, named('Light On'), 1.35, 12).every((c) => c && c[0] > 200));
+});

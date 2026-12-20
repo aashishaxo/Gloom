@@ -148,6 +148,10 @@
     let generation = 0; // bumped by Connect, an effect pick, Discard and a disconnect: older replies are dropped
     let busy = 0; // reads and saves in flight; Save and Discard wait for them
     const preview = new ICTUS.Preview($('kb'), ICTUS.layouts.mk1300v2);
+    const fx = ICTUS.effects;
+    const STRIP_ROW = ICTUS.layouts.mk1300v2.keys.filter((k) => k.y === 1.25); // the number row
+    const STRIP_PX = 8; // strip canvas pixels per key unit
+    const strips = new ICTUS.EffectStrips(drawStrip, ICTUS.layouts.mk1300v2.width * STRIP_PX);
     const blankKeys = () => new Array(kb.KEY_SLOTS).fill(OFF);
     const dirty = () => isDirty(kb, held, shown, storedKeys);
     const perKey = () => !!shown && effectOf(shown.effect).perKey;
@@ -181,7 +185,9 @@
 
     function build() {
       for (const e of kb.effects) {
-        $('effects').appendChild(radio('effect', e.value, `<span class="opt__n">${hex2(e.value)}</span><span class="opt__name">${e.name.replace(/([a-z])([A-Z])/g, '$1<wbr>$2')}</span>`, 'opt'));
+        const opt = radio('effect', e.value, `<span class="opt__n">${hex2(e.value)}</span><span class="opt__name">${e.name.replace(/([a-z])([A-Z])/g, '$1<wbr>$2')}</span>`, 'opt');
+        strips.add(opt, e.value);
+        $('effects').appendChild(opt);
       }
       for (const name of ['brightness', 'speed']) {
         for (let v = 0; v <= 4; v++) $(name).appendChild(radio(name, v, `<span>${v}</span>`, 'cell'));
@@ -199,6 +205,39 @@
         li.innerHTML = '<code>00</code><span></span>';
         $('bytes-grid').appendChild(li);
       }
+    }
+
+    // ------------------------------------------------------------ effect strips
+    // Each effect tile shows the number row lit with that effect (ICTUS's preview, in the chosen
+    // colour and speed once connected).
+    function drawStrip(canvas, effect, t) {
+      const e = effectOf(effect);
+      const ctx = {
+        colour: shown && e.color && shown.colorOn ? fx.hexRgb(shown.color) : null,
+        speed: shown ? shown.speed : 2,
+        keys: shown ? shown.keys : undefined,
+      };
+      const g = canvas.getContext('2d');
+      g.clearRect(0, 0, canvas.width, canvas.height);
+      fx.strip(effect, STRIP_ROW, t, ctx).forEach((rgb, n) => {
+        const k = STRIP_ROW[n];
+        g.fillStyle = `rgb(${rgb.map((c) => Math.round(c * 255)).join(',')})`;
+        g.fillRect((k.x + 0.08) * STRIP_PX, 0, (k.w - 0.16) * STRIP_PX, canvas.height);
+      });
+    }
+
+    // ------------------------------------------------------------ the keys typed just now
+    // A row of small keycaps over the drawing, newest last; cleared after a few quiet seconds.
+    let echoTimer = 0;
+    function echo(code) {
+      const k = preview.byCode.get(code);
+      if (!k) return;
+      const cap = document.createElement('kbd');
+      cap.textContent = k.label || 'Space';
+      $('echo').append(cap);
+      while ($('echo').children.length > 8) $('echo').firstChild.remove();
+      clearTimeout(echoTimer);
+      echoTimer = setTimeout(() => $('echo').replaceChildren(), 4000);
     }
 
     // ------------------------------------------------------------ showing the settings
@@ -251,6 +290,7 @@
       else $('v-colour').textContent = e.color ? (shown.colorOn ? shown.color.toUpperCase() : 'Off') : '';
 
       renderBytes();
+      strips.drawAll();
       const colourText = e.color ? (shown.colorOn ? ` in ${shown.color.toUpperCase()}` : ', colour off') : '';
       const paintable = painting && !!link;
       $('kb').setAttribute('aria-label', paintable ? PAINT_LABEL : `Preview of ${e.name}${colourText}${controls.brightness.on ? `, brightness ${shown.brightness} of 4` : ''}${e.speed ? `, speed ${shown.speed} of 4` : ''}.`);
@@ -281,8 +321,6 @@
     }
 
     function setConnected(on) {
-      document.querySelector('.conn').dataset.state = on ? 'ok' : 'idle';
-      $('conn-text').textContent = on ? 'MK1300 V2 connected' : 'Not connected';
       document.body.classList.toggle('is-connected', on);
       $('fields').disabled = !on;
       $('pause').disabled = !on;
@@ -351,7 +389,6 @@
         busy--;
       }
       $('fields').disabled = false;
-      preview.setSettings(shown, { fade: true });
       render();
       setStatus(state, message);
     }
@@ -467,6 +504,7 @@
       preview.setPaintMode(false);
       preview.setSettings(null);
       $('kb').setAttribute('aria-label', 'Drawing of the MK1300 V2. Not connected.');
+      strips.drawAll();
       setStatus('err', 'Keyboard disconnected. Plug it back in and connect again.');
     }
 
@@ -487,6 +525,7 @@
 
     // ------------------------------------------------------------ events
     build();
+    strips.drawAll();
     $('fill-all').addEventListener('click', fillAll);
     $('connect').addEventListener('click', connect);
     $('form').addEventListener('submit', save);
@@ -527,8 +566,13 @@
     });
     // Keys pressed on the real keyboard answer on the drawing. Only the key's position is used.
     window.addEventListener('keydown', (event) => {
-      if (!event.repeat) preview.press(event.code);
+      if (event.repeat) return;
+      preview.press(event.code);
+      echo(event.code);
     });
+    // The drawn key stays down while the real one is held.
+    window.addEventListener('keyup', (event) => preview.release(event.code));
+    window.addEventListener('blur', () => preview.release());
 
     const problem = supportMessage(navigator, window.isSecureContext);
     if (problem) {

@@ -137,6 +137,14 @@
     }
   }
 
+  // One lap round the lit area, for the strip on each effect's tile: n colours ([r, g, b], 0-255,
+  // before brightness, or null where dark) at time t, drawn with `settings` but `effect`.
+  function strip(driver, settings, effect, t, n) {
+    const s = { ...settings, effect };
+    const info = driver.effects[effect];
+    return Array.from({ length: n }, (_, j) => colourAt({ theta: (2 * Math.PI * (j + 0.5)) / n, d: j / n, seed: hash(j, 7) }, t, s, info));
+  }
+
   class MousePreview {
     constructor(container, driver) {
       this.driver = driver;
@@ -145,6 +153,7 @@
       this.settings = null;
       this.t = 1.3;
       this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      this.ambient = [...document.querySelectorAll('[data-ambient]')]; // page parts lit by the mouse's average colour
       this.build(container);
       this.tick = this.tick.bind(this);
       this.last = performance.now();
@@ -223,6 +232,8 @@
       const s = this.settings;
       const info = s && this.driver.effects[s.effect];
       const bright = info && info.controls.brightness ? 0.15 + 0.85 * s.brightness / 6 : 1;
+      const sum = [0, 0, 0];
+      let total = 0;
       for (const n of this.litNodes) {
         const c = this.lit && s ? colourAt(n, this.t, s, info) : null;
         const rgb = c ? c.map((v) => Math.round(v * bright)) : null;
@@ -230,10 +241,19 @@
         n.node.style.fill = rgb && peak > 0.02 ? `rgb(${rgb.map((v) => Math.max(v, 6)).join(',')})` : (n.logo ? '#151515' : '#060606');
         n.glow.setAttribute('fill', rgb ? `rgb(${rgb.join(',')})` : '#000');
         n.glow.setAttribute('opacity', fmt(peak * 0.7));
+        if (rgb) rgb.forEach((v, k) => { sum[k] += v; });
+        total += peak;
+      }
+      const top = Math.max(...sum);
+      for (const node of this.ambient) {
+        node.style.setProperty('--amb', top > 0 ? sum.map((v) => Math.round((v / top) * 255)).join(' ') : '0 0 0');
+        node.style.setProperty('--amb-a', (total / this.litNodes.length).toFixed(3));
       }
     }
   }
 
   const ns = (globalThis.ICTUS = globalThis.ICTUS || {});
   ns.MousePreview = MousePreview;
+  MousePreview.strip = strip;
+  if (typeof module !== 'undefined') module.exports = { MousePreview, strip };
 })();

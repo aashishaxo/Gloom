@@ -139,7 +139,20 @@
     }
   }
 
-  const api = { sample, hsv, hexRgb, LEVEL, RATE, PRESS_EFFECTS: new Set([11, 12, 13]) };
+  // One row of keys lit with an effect at time t, for the strip on each effect's tile: one [r, g, b]
+  // in 0..1 per key, intensity applied. Press effects get a press on the row's middle key every 1.6 s,
+  // timed so a still frame at t = 1.35 shows it 0.35 s after the press.
+  function strip(effect, keys, t, ctx) {
+    const mid = keys[Math.floor(keys.length / 2)];
+    const age = (((t - 1) % 1.6) + 1.6) % 1.6;
+    const presses = [{ k: mid, x: mid.x + mid.w / 2, y: mid.y + mid.h / 2, t: t - age }];
+    return keys.map((k) => {
+      const { rgb, i } = sample(effect, k, t, { ...ctx, presses });
+      return rgb.map((c) => c * Math.min(1, Math.max(0, i)));
+    });
+  }
+
+  const api = { sample, strip, hsv, hexRgb, LEVEL, RATE, PRESS_EFFECTS: new Set([11, 12, 13]) };
   const ns = (globalThis.ICTUS = globalThis.ICTUS || {});
   ns.effects = api;
   if (typeof module !== 'undefined') module.exports = api;

@@ -2,7 +2,7 @@
 // Written for ICTUS from the standard full-size layout. When the design mockup was built
 // (2026-12-19) all 104 positions were checked against the vendor app's device file; no vendor
 // data is copied here.
-// Each key: legend, KeyboardEvent.code (null for Fn, which the PC never sees), x, y, w, h, and
+// Each key: legend, alt (second legend, if any), KeyboardEvent.code (null for Fn, which the PC never sees), x, y, w, h, and
 // index, the keyboard's own key number: grid position, row × 21 + column, as in the vendor device
 // file (matched row by row 2026-12-19; per-key colours are addressed by it).
 (function () {
@@ -65,6 +65,17 @@
     105, 106, 107, 111, ...span(115, 121), 123, 124,
   ];
   keys.forEach((k, i) => { k.index = GRID[i]; });
+
+  // Second legends, as on standard ANSI keycaps: the shifted symbol of the number and punctuation
+  // keys, and the navigation key under each number of the numpad.
+  const ALT = {
+    Backquote: '~', Digit1: '!', Digit2: '@', Digit3: '#', Digit4: '$', Digit5: '%', Digit6: '^',
+    Digit7: '&', Digit8: '*', Digit9: '(', Digit0: ')', Minus: '_', Equal: '+', BracketLeft: '{',
+    BracketRight: '}', Backslash: '|', Semicolon: ':', Quote: '"', Comma: '<', Period: '>', Slash: '?',
+    Numpad7: 'Home', Numpad8: '↑', Numpad9: 'PgUp', Numpad4: '←', Numpad6: '→', Numpad1: 'End',
+    Numpad2: '↓', Numpad3: 'PgDn', Numpad0: 'Ins', NumpadDecimal: 'Del',
+  };
+  for (const k of keys) if (ALT[k.code]) k.alt = ALT[k.code];
 
   const layout = { name: 'MK1300 V2', width: 23, height: 6.25, keys };
 

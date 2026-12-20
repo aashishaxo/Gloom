@@ -37,6 +37,16 @@ test('every effect draws a colour and an intensity in range, with and without a 
 });
 
 // On the keyboard Stream runs left to right and Wave top to bottom, whatever the direction byte.
+test('second legends: shifted symbols on the number row, navigation on the numpad, none on letters', () => {
+  const by = (code) => layout.keys.find((k) => k.code === code);
+  assert.equal(by('Digit1').alt, '!');
+  assert.equal(by('Slash').alt, '?');
+  assert.equal(by('Numpad7').alt, 'Home');
+  assert.equal(by('NumpadDecimal').alt, 'Del');
+  assert.equal(by('KeyA').alt, undefined);
+  assert.equal(layout.keys.filter((k) => k.alt).length, 31);
+});
+
 test('the preview runs Stream left to right', () => {
   const ctx = { colour: null, speed: 2, presses: [] };
   const later = (2.3 / 23) / (fx.RATE[2] * 0.35); // time for the pattern to travel 2.3 keys
@@ -75,4 +85,27 @@ test('Custom lighting draws each key in its own colour', () => {
   assert.ok(close(dim.rgb, [1, 0, 0]) && Math.abs(dim.i - 128 / 255) < 1e-9, JSON.stringify(dim));
   assert.equal(draw('#000000').i, 0);
   assert.equal(fx.sample(16, a, 0, { colour: null, speed: 2, presses: [] }).i, 0);
+});
+
+// The strip on each effect tile: the number row lit with that effect.
+test('an effect strip gives one colour in range per key of the row', () => {
+  const row = layout.keys.filter((k) => k.y === 1.25);
+  const keys = new Array(126).fill('#336699');
+  for (let effect = 0; effect <= 16; effect++) {
+    const colours = fx.strip(effect, row, 1.35, { colour: null, speed: 2, keys });
+    assert.equal(colours.length, row.length);
+    assert.ok(colours.every((c) => c.length === 3 && c.every((v) => v >= 0 && v <= 1)), `effect ${effect}`);
+  }
+  assert.ok(fx.strip(0, row, 1.35, { colour: null, speed: 2 }).every((c) => c.every((v) => v === 0)), 'Off is dark');
+  assert.ok(close(fx.strip(16, row, 1.35, { colour: null, speed: 2, keys })[3], [0x33 / 255, 0x66 / 255, 0x99 / 255]), 'Custom shows the key colours');
+});
+
+test('a press effect strip lights the middle key just after its press', () => {
+  const row = layout.keys.filter((k) => k.y === 1.25);
+  const mid = Math.floor(row.length / 2);
+  for (const t of [1.35, 1.35 + 1.6 * 3]) {
+    const colours = fx.strip(13, row, t, { colour: [1, 1, 1], speed: 2 });
+    assert.ok(colours[mid][0] > 0.5, `middle key lit at t ${t}`);
+    assert.ok(colours.every((c, i) => i === mid || c[0] === 0), `only the middle key at t ${t}`);
+  }
 });
