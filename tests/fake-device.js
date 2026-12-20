@@ -7,6 +7,8 @@ class FakeDevice extends EventTarget {
     this.opened = false;
     this.sent = []; // [{ kind, reportId, data: Uint8Array }]
     this.onSend = null; // optional (report) => void, used to answer like a real device
+    // What receiveFeatureReport answers: the Orcus's recorded reply to GET_REPORT 7.
+    this.featureReply = [0x07, 0x00, 0x52, 0x09, 0x37, 0x00, 0x03, 0x77];
   }
 
   async open() { this.opened = true; }
@@ -16,6 +18,11 @@ class FakeDevice extends EventTarget {
   async sendReport(reportId, data) { this._record('output', reportId, data); }
 
   async sendFeatureReport(reportId, data) { this._record('feature', reportId, data); }
+
+  async receiveFeatureReport(reportId) {
+    this.sent.push({ kind: 'feature-read', reportId, data: new Uint8Array(0) });
+    return new DataView(Uint8Array.from(this.featureReply).buffer);
+  }
 
   _record(kind, reportId, data) {
     const report = { kind, reportId, data: new Uint8Array(data) };

@@ -97,3 +97,18 @@ test('concurrent requests are serialized', async () => {
   assert.deepEqual(sentWhenAnswered, [1, 2]);
   assert.equal(fake.sent.length, 2);
 });
+
+test('isAllowed applies a rule test after the prefix', () => {
+  const rules = [{ kind: 'feature', reportId: 7, length: 7, prefix: [0x18], zeroFrom: 7, test: (d) => d[1] === 0x10 }];
+  assert.equal(isAllowed(rules, { kind: 'feature', reportId: 7, data: Uint8Array.of(0x18, 0x10, 0, 0, 0, 0, 0) }), true);
+  assert.equal(isAllowed(rules, { kind: 'feature', reportId: 7, data: Uint8Array.of(0x18, 0x11, 0, 0, 0, 0, 0) }), false);
+});
+
+test('receiveFeature reads an allowed feature report and blocks others', async () => {
+  const fake = new FakeDevice();
+  const link = new HidLink(fake, { rules: [{ kind: 'feature', reportId: 7, length: 7, prefix: [0x18], zeroFrom: 7 }] });
+  await link.open();
+  assert.deepEqual(Array.from(await link.receiveFeature(7)), [0x07, 0x00, 0x52, 0x09, 0x37, 0x00, 0x03, 0x77]);
+  await assert.rejects(link.receiveFeature(6), BlockedReportError);
+  assert.deepEqual(fake.sent.map((r) => [r.kind, r.reportId]), [['feature-read', 7]]);
+});

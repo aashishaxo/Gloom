@@ -329,3 +329,113 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0ms !important; animation: none !important; }
 }
+
+/* ================================================================ mouse page (mouse.html)
+   The keyboard's tokens, controls and save row are reused as they are; these rules only lay the tall
+   mouse drawing beside the controls and add the colour slots. Every class here starts with m- or is
+   only used on the mouse page. */
+
+.m-head { margin-bottom: 18px; }
+.m-layout { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px 56px; align-items: start; }
+
+/* ---------------------------------------------------------------- drawing */
+.m-stage { position: sticky; top: 12px; }
+.m-frame { position: relative; height: clamp(460px, calc(100svh - 300px), 640px); display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; }
+.mouse { position: relative; height: 100%; aspect-ratio: 300 / 510; max-width: 100%; }
+.mouse > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.m-shell { fill: var(--case); stroke: #000; stroke-width: 1; }
+.m-rim { fill: none; stroke: var(--rim); stroke-width: 1.4; }
+.m-seam { fill: none; stroke: #000; stroke-width: 1.6; stroke-linecap: round; }
+.m-hole { fill: #060606; stroke: rgba(255, 255, 255, .045); stroke-width: .8; }
+.m-lit { stroke: rgba(0, 0, 0, .55); stroke-width: .8; }
+.m-logo { stroke: #050505; stroke-width: 1.2; stroke-linejoin: round; }
+.m-slot { fill: #070707; stroke: #262626; stroke-width: 1.4; }
+.m-wheel { fill: #1b1b1b; stroke: #000; stroke-width: 1; }
+.m-rib { stroke: #2c2c2c; stroke-width: 1.2; }
+.m-key { fill: #181818; stroke: #000; stroke-width: 1; }
+.m-key__mark { stroke: #4a4a4a; stroke-width: 1.4; stroke-linecap: round; }
+.m-cable { fill: none; stroke: #141414; stroke-width: 5; }
+.m-glow { filter: blur(7px); mix-blend-mode: screen; }
+.m-cap {
+  position: absolute; left: 50%; bottom: 10%; transform: translateX(-50%); width: max-content; max-width: 90%;
+  padding: 6px 12px; border-radius: var(--r-sm); background: var(--bg); box-shadow: 0 0 0 1px var(--line-strong);
+  font-size: 13px; line-height: 1.4; color: var(--muted); text-align: center;
+}
+.m-stage .dim { width: 100%; }
+.m-frame .connect { width: min(92%, 400px); }
+
+/* ---------------------------------------------------------------- controls */
+.m-note { margin-top: 10px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.m-note:empty { display: none; }
+.m-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 32px; }
+.m-row { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 18px 32px; }
+.m-fields:disabled { opacity: .5; }
+.m-effect, .m-colours { grid-column: 1 / -1; }
+.m-fields .effects { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.m-fields .effects .opt { min-height: 38px; }
+.m-fields .meter { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+
+/* a direction the chosen effect does not have (Overwrite on Mono Water): drawn like an off cell */
+.m-dirs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.m-dirs .opt { min-height: 36px; }
+.m-fields:enabled .m-dirs .opt:has(> input:disabled) { background: transparent; outline: 1px dashed var(--line-strong); outline-offset: -1px; color: var(--muted); cursor: not-allowed; }
+
+/* colour slots: the seven colours an effect cycles through, each with its tick */
+.m-help { font-size: 13px; line-height: 1.45; color: var(--muted); }
+.slots { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.slot { display: grid; gap: 6px; }
+.slot__pick { position: relative; height: 40px; border-radius: var(--r-sm); cursor: pointer; }
+.slot__pick > input, .slot__tick > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.slot__pick:has(> input:checked) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.slot__pick:has(> input:focus-visible), .slot__tick:has(> input:focus-visible) { outline: 2px solid var(--action); outline-offset: 2px; }
+/* an unticked slot keeps its colour but is struck through, so it doesn't read as a paler colour */
+.slot.is-out .sw { background: linear-gradient(to top right, transparent calc(50% - 1px), var(--muted) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)), var(--tint-2); box-shadow: inset 0 0 0 1px var(--line-strong), inset 0 -8px 0 var(--c); }
+.slot__tick {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; height: 30px;
+  border-radius: var(--r-sm); background: var(--tint); font: 500 13px/1 var(--font-mono); color: var(--muted); cursor: pointer;
+}
+.box { flex: none; width: 14px; height: 14px; border: 1.5px solid currentColor; border-radius: 3px; }
+.slot__tick:has(> input:checked) { color: var(--ink); }
+.slot__tick:has(> input:checked) .box {
+  border-color: var(--ink);
+  background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.2l2.6 2.6L11 4.4' fill='none' stroke='%23dedad3' stroke-width='2'/%3E%3C/svg%3E") center / 12px no-repeat;
+}
+:disabled .slot__pick, :disabled .slot__tick { cursor: default; }
+.m-swatches { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+.m-custom { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.m-levels { font: 400 13px/1.4 var(--font-mono); color: var(--muted); }
+
+@media (hover: hover) and (pointer: fine) {
+  .m-fields:enabled .slot__tick:hover { background: var(--tint-2); }
+  .m-fields:enabled .m-dirs .opt:not(:has(> input:checked, > input:disabled)):hover { background: var(--tint-2); }
+}
+
+/* ---------------------------------------------------------------- save row and bytes */
+.m-save { align-items: start; }
+.m-save__text { display: grid; gap: 4px; }
+.m-hint { max-width: 62ch; font-size: 13px; line-height: 1.45; color: var(--muted); padding-left: 18px; }
+.m-bytes { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.byte__addr { font: 400 12px/1 var(--font-mono); color: var(--muted); }
+.m-bytes__note { max-width: 90ch; margin: 12px 0 18px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+
+/* ---------------------------------------------------------------- narrower windows */
+@media (max-width: 1100px) {
+  .m-layout { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: 24px 36px; }
+  .m-fields .effects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .m-swatches { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .m-row { grid-template-columns: minmax(0, 1fr); }
+  .m-dirs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .m-bytes { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .m-layout { grid-template-columns: minmax(0, 1fr); }
+  .m-stage { position: static; }
+  .m-frame { height: 380px; }
+  .m-fields { grid-template-columns: minmax(0, 1fr); }
+  .slots { gap: 6px; }
+  .m-hint { padding-left: 0; }
+}
+@media (max-width: 480px) {
+  .m-frame { height: auto; display: block; }
+  .mouse { height: 340px; margin-inline: auto; }
+}
