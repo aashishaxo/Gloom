@@ -37,6 +37,16 @@ effects and per-key colours (the vendor app's Custom lighting). The user dropped
 macros for the keyboard; what was learned about their commands stays in
 `docs/protocol/lighting.md` ("Key map and macros"). Remaps and macros remain planned for the mouse.
 
+**Mouse scope (2026-12-20):** the mouse part of ICTUS is lighting only for now: exactly the
+Cosmic Byte app's built-in effects for the Orcus and the controls the app shows for each
+(`mouse.html`). Macros are dropped for the mouse too, which replaces the note above. DPI stages,
+buttons and polling rate are undecided; the user will say. ICTUS writes only the lighting bytes
+of the mouse's memory, framed like the app's own upload, so DPI and buttons stay as the app left
+them; the DPI stage colours share those bytes and are written as the factory colours, with no
+DPI colour controls (user, 2026-12-20). Per-button lighting for Button Response stays as the app
+saved it. The mouse can't be read, so the page shows ICTUS's last save or the factory lighting.
+Design: `docs/superpowers/specs/2026-12-20-mouse-lighting-design.md`.
+
 ## Non-goals
 
 - Per-game automatic profile switching (needs a background process; user rejected that).

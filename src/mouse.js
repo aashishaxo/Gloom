@@ -72,7 +72,6 @@
       [0x33, 'Group'], [0x3A, 'Pattern'], [0x3E, '7 R G'], [0x3F, 'Bright, 7 B'],
     ]);
     const NOTES = {
-      0: 'Uses the DPI stage colours. ICTUS leaves those at the factory colours.',
       9: 'Star Trek has no settings in the Cosmic Byte app.',
       12: 'Each button lights up as set in the Cosmic Byte app\'s Button Response menus. ICTUS leaves those per-button settings as they are.',
       13: 'The mouse\'s lights stay off.',

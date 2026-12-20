@@ -190,3 +190,15 @@ that sends only the lighting chunks, framed like the app's own upload (`GET_REPO
 Breathing: the mouse showed each; DPI + and − and the side buttons behaved as before; the lighting
 stayed after unplugging and replugging. So the mouse accepts partial and unaligned writes, and
 ICTUS never needs to know the rest of the memory.
+
+## Mouse page check (2026-12-20)
+
+The user tried `mouse.html` on the Orcus with the Cosmic Byte app closed and reported that
+everything works: the effects looked as they do when set from the app, DPI + and − and the side
+buttons behaved as before, and the lighting stayed after unplugging and replugging. A PC restart
+was not tried separately; unplugging cuts the mouse's power completely, so it is the harder test.
+
+Still not observed on the mouse, so the page claims none of them: which end of the speed scale
+(0–5) is faster, what colour Light On shows, whether DPI Breathing uses the DPI stage colours,
+and what Symmetry, Two way and Overwrite look like. The page's preview runs at one pace whatever
+the speed setting, and says the mouse's own animation may differ.

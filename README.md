@@ -3,7 +3,7 @@
 One web page to set the lighting, buttons and DPI of a keyboard and a mouse from two different
 brands, without installing either vendor's software.
 
-> **Status: keyboard lighting works. Mouse in progress.** The design is in
+> **Status: keyboard and mouse lighting work.** The design is in
 > [docs/design.md](docs/design.md).
 
 ## Why
@@ -17,31 +17,34 @@ single page you open, use and close.
 | Device | Type | USB ID | Status |
 |---|---|---|---|
 | Ant Esports MK1300 V2 | Keyboard (wired) | `36AE:FE9C` | Lighting (effects and per-key colours) |
-| Cosmic Byte Orcus (825 sensor) | Mouse (wired) | `30FA:1440` | Protocol research |
+| Cosmic Byte Orcus (825 sensor) | Mouse (wired) | `30FA:1440` | Lighting (built-in effects) |
 
 Neither device is supported by [OpenRGB](https://openrgb.org), and neither vendor publishes its
 USB protocol, so both are being worked out here.
 
 ## How it works
 
-- ICTUS is a local HTML file: open `index.html` from disk in a desktop Chromium browser
-  (Chrome, Edge or similar). There is nothing to host or install.
+- ICTUS is a local HTML file: open `index.html` (keyboard) or `mouse.html` (mouse) from disk in
+  a desktop Chromium browser (Chrome, Edge or similar). There is nothing to host or install.
 - The page uses [WebHID](https://developer.chrome.com/docs/capabilities/hid), which Firefox
   and Safari do not support.
 - You connect each device with the browser's own device picker, change settings, and press
-  **Save to keyboard**. The page shows a drawing of the keyboard with the chosen lighting
-  before anything is saved.
+  **Save to keyboard** or **Save to mouse**. Each page shows a drawing of its device with the
+  chosen lighting before anything is saved.
 - Settings are written to the device's own memory, so they stay after the page is closed and
-  after a restart (checked for the keyboard's lighting on 2026-12-19).
+  after a restart (checked for the keyboard's lighting on 2026-12-19; the mouse's lighting stays
+  after unplugging, checked on 2026-12-20).
+- The mouse can't report its lighting, so the mouse page shows what ICTUS saved last (kept in the
+  browser) or the factory lighting. ICTUS writes only the lighting part of the mouse's memory:
+  DPI levels, buttons and macros stay as the Cosmic Byte app left them. Close that app while
+  using ICTUS: it rewrites the whole mouse when it starts.
 - Nothing is installed and nothing runs in the background.
 
 ## Planned features
 
-- Lighting: effect, colour, brightness and speed per device, plus a sync toggle that sets both
-  devices to the same look.
-- Mouse performance: DPI stages and polling rate.
-- Button remapping and macros for the mouse, where it stores them onboard. The keyboard stays
-  lighting only.
+- A sync toggle that sets both devices to the same look.
+- Mouse DPI stages, polling rate and button remapping: undecided (2026-12-20). Macros are out
+  for both devices.
 - Profiles saved to and loaded from JSON files.
 
 Only settings the devices store themselves are in scope. Per-game automatic profile switching

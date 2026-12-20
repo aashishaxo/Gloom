@@ -87,7 +87,7 @@
 
   // Colour of one lit element at time t (seconds), before brightness; null = dark.
   function colourAt(e, t, s, fxInfo) {
-    const rate = 0.45 + 0.22 * s.speed; // higher = faster (not verified on the mouse)
+    const rate = 1; // one pace for every speed: which end of the mouse's speed scale is faster isn't known
     const cols = s.colours.filter((_, i) => s.colourOn & (1 << i)).map(level);
     const n = cols.length;
     let u = e.theta / (2 * Math.PI);
