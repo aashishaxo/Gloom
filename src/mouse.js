@@ -96,6 +96,8 @@
     let lastBytes = new Map();
 
     const preview = new ICTUS.MousePreview($('mouse'), orcus);
+    const STRIP_N = 28; // cells round the lit area on each effect tile's strip
+    const strips = new ICTUS.EffectStrips(drawStrip, STRIP_N * 6);
     const storage = (() => { try { return window.localStorage; } catch { return null; } })(); // blocked storage: nothing is remembered
     const fx = () => orcus.effects[shown.effect];
     const dirty = () => !!held && JSON.stringify(held) !== JSON.stringify(shown);
@@ -121,7 +123,9 @@
 
     function build() {
       for (const e of orcus.effects) {
-        $('effects').appendChild(radio('effect', e.value, `<span class="opt__n">${hex2(e.value)}</span><span class="opt__name">${e.name}</span>`, 'opt'));
+        const opt = radio('effect', e.value, `<span class="opt__n">${hex2(e.value)}</span><span class="opt__name">${e.name}</span>`, 'opt');
+        strips.add(opt, e.value);
+        $('effects').appendChild(opt);
       }
       for (const name of ['brightness', 'speed']) {
         const [min, max] = orcus.ranges[name];
@@ -142,6 +146,20 @@
         $('swatches').appendChild(label);
       }
       orcus.DIRECTIONS.forEach((name, v) => $('directions').appendChild(radio('direction', v, `<span class="opt__name">${name}</span>`, 'opt')));
+    }
+
+    // Each effect tile shows one lap round the lit area with that effect, in the colours shown (the
+    // factory colours before connecting).
+    function drawStrip(canvas, effect, t) {
+      const cells = ICTUS.MousePreview.strip(orcus, shown || orcus.normalize(orcus.defaults), effect, t, STRIP_N);
+      const g = canvas.getContext('2d');
+      const w = canvas.width / STRIP_N;
+      g.clearRect(0, 0, canvas.width, canvas.height);
+      cells.forEach((rgb, j) => {
+        if (!rgb) return;
+        g.fillStyle = `rgb(${rgb.map(Math.round).join(',')})`;
+        g.fillRect(j * w + 0.5, 0, w - 1, canvas.height);
+      });
     }
 
     // ------------------------------------------------------------ showing settings
@@ -168,6 +186,7 @@
       $('bytes-grid').innerHTML = '';
       $('bytes-note').textContent = '';
       lastBytes = new Map();
+      strips.drawAll();
       updateButtons();
     }
 
@@ -224,6 +243,7 @@
       $('mouse').setAttribute('aria-label', `Drawing of the Orcus from above, showing ${e.name}.`);
       $('pause').disabled = !preview.moving;
       renderBytes();
+      strips.drawAll();
       updateButtons();
     }
 
@@ -257,8 +277,6 @@
     }
 
     function setConnected(on) {
-      document.querySelector('.conn').dataset.state = on ? 'ok' : 'idle';
-      $('conn-text').textContent = on ? 'Orcus connected' : 'Not connected';
       document.body.classList.toggle('is-connected', on);
       $('fields').disabled = !on;
       $('connect').disabled = on;

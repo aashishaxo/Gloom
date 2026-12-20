@@ -7,10 +7,14 @@
   'use strict';
 
   const SVGNS = 'http://www.w3.org/2000/svg';
-  const PAD = 0.45; // case margin around the keys, in key units
+  const PAD = 0.3; // case margin around the keys, in key units: a thin rim, as on the MK1300 V2 family
   const PX = 16; // canvas pixels per key unit (the canvases are scaled up and softened by CSS)
   const UNLIT = [0.54, 0.525, 0.5]; // legend plastic with the light off (#8a8680)
   const PRESS_IDLE = 2.5; // seconds without a real key press before the preview presses keys itself
+  // Not connected: a key typed on the real keyboard lights on the drawing in plain white, as
+  // TrigSingle draws it, so the page answers typing before any lighting is known.
+  const TYPED = { colour: [1, 0.97, 0.93], speed: 2 };
+  const XFADE = 400; // ms: a new effect, colour or brightness blends in from the frame on screen
 
   function el(tag, attrs, parent) {
     const node = document.createElementNS(SVGNS, tag);
@@ -45,6 +49,8 @@
       this.vbW = layout.width + PAD * 2;
       this.vbH = layout.height + PAD * 2;
       kb.style.setProperty('--kb-ratio', `${this.vbW} / ${this.vbH}`);
+      // the plate's edge (0.1 outside the keys), where the light between the keys stops
+      kb.style.setProperty('--plate-inset', `${((PAD - 0.1) / this.vbH) * 100}% ${((PAD - 0.1) / this.vbW) * 100}%`);
 
       const cw = Math.round(this.vbW * PX);
       const ch = Math.round(this.vbH * PX);
@@ -67,7 +73,9 @@
       this.paused = false;
       this.clock = 0;
       this.last = null;
-      this.fadeFrom = -Infinity;
+      this.frameBuf = new Float32Array(this.keys.length * 4); // the frame on screen: premultiplied rgb and coverage per key
+      this.from = null; // the frame a change is blending from, while it does
+      this.fromAt = 0;
       this.visible = true;
       this.frame = 0;
       this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -88,6 +96,7 @@
       this.stroke = null; // the drag in progress: keys painted so far and the last pointer position
       this.focusKey = null;
       this.live = document.getElementById('kb-live');
+      this.ambient = [...document.querySelectorAll('[data-ambient]')]; // page parts lit by the board's average colour
       this.listen();
 
       this.draw();
@@ -217,9 +226,9 @@
 
     buildCase() {
       const svg = el('svg', { class: 'kb__case', viewBox: `${-PAD} ${-PAD} ${this.vbW} ${this.vbH}`, 'aria-hidden': 'true' });
-      el('rect', { x: -PAD + 0.01, y: -PAD + 0.01, width: this.vbW - 0.02, height: this.vbH - 0.02, rx: 0.32, class: 'case' }, svg);
-      el('rect', { x: -PAD + 0.07, y: -PAD + 0.07, width: this.vbW - 0.14, height: this.vbH - 0.14, rx: 0.27, class: 'case__rim' }, svg);
-      el('rect', { x: -0.12, y: -0.12, width: this.layout.width + 0.24, height: this.layout.height + 0.24, rx: 0.08, class: 'plate' }, svg);
+      el('rect', { x: -PAD + 0.01, y: -PAD + 0.01, width: this.vbW - 0.02, height: this.vbH - 0.02, rx: 0.14, class: 'case' }, svg);
+      el('rect', { x: -PAD + 0.05, y: -PAD + 0.05, width: this.vbW - 0.1, height: this.vbH - 0.1, rx: 0.11, class: 'case__rim' }, svg);
+      el('rect', { x: -0.1, y: -0.1, width: this.layout.width + 0.2, height: this.layout.height + 0.2, rx: 0.03, class: 'plate' }, svg);
       return svg;
     }
 
@@ -231,15 +240,28 @@
       el('rect', { x: -PAD, y: -PAD, width: this.vbW, height: this.vbH, fill: 'white' }, mask);
       const legends = el('g', { class: 'legends', fill: 'black' }, mask);
       const caps = el('g', { mask: 'url(#ictus-legends)' }, svg);
+      this.legendEls = [];
       this.capEls = this.keys.map((k) => {
         const g = el('g', { class: 'cap' }, caps);
-        el('rect', { x: k.x + 0.04, y: k.y + 0.04, width: k.w - 0.08, height: k.h - 0.08, rx: 0.09, class: 'cap__skirt' }, g);
-        el('rect', { x: k.x + 0.13, y: k.y + 0.08, width: k.w - 0.26, height: k.h - 0.27, rx: 0.07, class: 'cap__top' }, g);
+        g.style.setProperty('--d', Math.round(k.x * 14 + k.y * 18)); // the load-in wave: left to right, top to bottom
+        el('rect', { x: k.x + 0.04, y: k.y + 0.04, width: k.w - 0.08, height: k.h - 0.08, rx: 0.05, class: 'cap__skirt' }, g);
+        el('rect', { x: k.x + 0.13, y: k.y + 0.08, width: k.w - 0.26, height: k.h - 0.27, rx: 0.035, class: 'cap__top' }, g);
+        // The legend cut-outs are in the mask, apart from the cap: both sink to the key's centre when pressed.
+        const lg = el('g', { class: 'legend' }, legends);
+        g.style.transformOrigin = lg.style.transformOrigin = `${k.x + k.w / 2}px ${k.y + k.h / 2}px`;
+        this.legendEls.push(lg);
         if (k.label) {
-          const t = el('text', { x: k.x + k.w / 2, y: k.y + (k.h - 0.19) / 2 + 0.04, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, legends);
-          t.textContent = k.label;
-          // A mono glyph is 0.6 em wide: shrink long legends to fit the keycap's top face.
-          t.style.fontSize = `${Math.min(0.27, (k.w - 0.4) / ([...k.label].length * 0.6))}px`;
+          // As on the MK1300 V2 family's caps: a bold legend at the top, the second one beside a
+          // symbol (1 !) or under a numpad number (7, Home).
+          const under = k.alt && k.code.startsWith('Numpad');
+          const legend = (text, y, cls, max) => {
+            const t = el('text', { x: k.x + k.w / 2, y: k.y + y, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: cls }, lg);
+            t.textContent = text;
+            // A glyph is about 0.62 em wide: shrink long legends to fit the keycap's top face.
+            t.style.fontSize = `${Math.min(max, (k.w - 0.36) / ([...text].length * 0.62))}px`;
+          };
+          legend(k.alt && !under ? `${k.label} ${k.alt}` : k.label, 0.3, 'main', 0.24);
+          if (under) legend(k.alt, 0.6, 'alt', 0.16);
         }
         return g;
       });
@@ -247,9 +269,15 @@
     }
 
     // settings: the driver's lighting settings, or null for an unlit board (not connected).
-    setSettings(settings, { fade = false } = {}) {
+    setSettings(settings) {
+      const prev = this.settings;
       this.settings = settings ? { ...settings } : null;
-      if (fade) this.fadeFrom = this.clock;
+      // Painting keys (only the key colours change) shows at once; any other change blends in.
+      const same = prev === settings || (prev && settings && Object.keys(settings).every((n) => n === 'keys' || prev[n] === settings[n]));
+      if (!same && !this.reduced.matches) {
+        this.from = this.frameBuf.slice();
+        this.fromAt = performance.now();
+      }
       this.schedule();
     }
 
@@ -262,12 +290,21 @@
     press(code) {
       const k = this.byCode.get(code);
       if (!k) return;
-      const cap = this.capEls[this.keys.indexOf(k)];
-      cap.classList.add('is-down');
-      setTimeout(() => cap.classList.remove('is-down'), 140);
+      this.setDown(k, true);
       this.lastRealPress = this.clock;
       this.addPress(k);
       this.schedule();
+    }
+
+    // A key let go on the real keyboard; no code: every key (the window lost focus).
+    release(code) {
+      for (const k of code ? [this.byCode.get(code)] : this.keys) if (k) this.setDown(k, false);
+    }
+
+    setDown(k, down) {
+      const i = this.keys.indexOf(k);
+      this.capEls[i].classList.toggle('is-down', down);
+      this.legendEls[i].classList.toggle('is-down', down);
     }
 
     addPress(k) {
@@ -284,7 +321,8 @@
     }
 
     animating() {
-      return !!this.settings && this.settings.effect !== 0 && !this.paused && !this.reduced.matches && this.visible;
+      const live = this.settings ? this.settings.effect !== 0 && !this.paused : this.presses.length > 0;
+      return (live || this.from !== null) && !this.reduced.matches && this.visible;
     }
 
     schedule() {
@@ -302,7 +340,8 @@
 
     tick(now) {
       this.frame = 0;
-      if (this.last !== null) this.clock += Math.min(0.1, (now - this.last) / 1000);
+      // A paused preview keeps its frame; frames still run while a change blends in.
+      if (this.last !== null && !(this.paused && this.settings)) this.clock += Math.min(0.1, (now - this.last) / 1000);
       this.last = now;
       this.draw();
       if (this.animating()) this.frame = requestAnimationFrame(this.tick);
@@ -317,7 +356,12 @@
       const info = s && kb.effects.find((e) => e.value === effect);
       // Breath with a colour ignores brightness on the keyboard, so the drawing does too.
       const level = s && info.brightness && !kb.brightnessIgnored(s) ? fx.LEVEL[s.brightness] : 1;
-      const fade = this.reduced.matches ? 1 : Math.min(1, Math.max(0, (this.clock - this.fadeFrom) / 0.3));
+      let mix = 1;
+      if (this.from) {
+        const p = this.reduced.matches ? 1 : (performance.now() - this.fromAt) / XFADE;
+        if (p >= 1) this.from = null;
+        else mix = p * p * (3 - 2 * p);
+      }
 
       if (s && fx.PRESS_EFFECTS.has(effect) && !this.paused) {
         const gap = 1.2 / fx.RATE[s.speed];
@@ -344,19 +388,30 @@
       lit.clearRect(0, 0, this.lit.width, this.lit.height);
       glow.clearRect(0, 0, this.glow.width, this.glow.height);
       let total = 0;
+      const sum = [0, 0, 0];
 
-      for (const k of this.keys) {
-        const { rgb, i } = s ? fx.sample(effect, k, t, ctx) : { rgb: [0, 0, 0], i: 0 };
-        const a = Math.min(1, Math.max(0, i * level * fade));
+      const typed = !s && !this.reduced.matches && this.presses.length ? { ...TYPED, presses: this.presses } : null;
+      const buf = this.frameBuf;
+      for (const [j, k] of this.keys.entries()) {
+        const { rgb, i } = s ? fx.sample(effect, k, t, ctx) : typed ? fx.sample(13, k, t, typed) : { rgb: [0, 0, 0], i: 0 };
+        let a = Math.min(1, Math.max(0, i * level));
+        let c = rgb.map((v) => v * a); // premultiplied, so a blend between two frames stays true
+        if (mix < 1) {
+          const f = this.from.subarray(j * 4, j * 4 + 4);
+          c = c.map((v, n) => f[n] + (v - f[n]) * mix);
+          a = f[3] + (a - f[3]) * mix;
+        }
+        buf.set([c[0], c[1], c[2], a], j * 4);
         total += a;
-        const legend = UNLIT.map((u, n) => u * (1 - a) + (rgb[n] * 0.82 + 0.18) * a);
+        const legend = UNLIT.map((u, n) => u * (1 - a) + c[n] * 0.82 + 0.18 * a);
         const x = (k.x + PAD) * PX;
         const y = (k.y + PAD) * PX;
         lit.fillStyle = css(legend);
         // The keycap's top face (as drawn in buildCaps), so every legend the caps cut out is lit.
         lit.fillRect(x + 0.13 * PX, y + 0.08 * PX, (k.w - 0.26) * PX, (k.h - 0.27) * PX);
         if (a > 0.003) {
-          glow.fillStyle = css(rgb.map((c) => c * a));
+          c.forEach((v, n) => { sum[n] += v; });
+          glow.fillStyle = css(c);
           glow.fillRect(x, y, k.w * PX, k.h * PX);
         }
       }
@@ -365,6 +420,11 @@
       spill.clearRect(0, 0, this.spill.width, this.spill.height);
       spill.drawImage(this.glow, 0, 0);
       this.kb.style.setProperty('--lit', (total / this.keys.length).toFixed(3));
+      const peak = Math.max(...sum);
+      for (const node of this.ambient) {
+        node.style.setProperty('--amb', peak > 0 ? sum.map((c) => Math.round((c / peak) * 255)).join(' ') : '0 0 0');
+        node.style.setProperty('--amb-a', (total / this.keys.length).toFixed(3));
+      }
 
       if (this.presses.length && this.clock - this.presses[0].t > 3) {
         this.presses = this.presses.filter((p) => this.clock - p.t <= 3);

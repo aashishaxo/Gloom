@@ -224,6 +224,21 @@ first, shown to the user with screenshots before building it out.
 approximation, labelled as such), the controls, and the bytes Save will send. Fonts are local
 (Manrope and JetBrains Mono, SIL Open Font License, in `fonts/`).
 
+**Redesign (2026-12-20):** at the user's request both pages moved from the putty palette to a dark
+"studio": the interface is graphite and bone white, and the only colour on the page is the
+devices' light, which spills onto the stage and lights the page around it (the previews set the
+average colour on `[data-ambient]` elements). Added: keys typed while not connected light white on
+the keyboard drawing, a row of the keys just typed, a strip on each effect tile showing that
+effect (ICTUS's preview, played under the pointer, `src/strips.js`), and a save bar that stays at
+the bottom of the window. The drawings, controls, ids and what Save sends are unchanged.
+Later that day the keyboard drawing took the look of the MK1300 V2 family: a thin rim, and two
+shine-through legends per keycap in a bold sans at the top (the shifted symbol, or the numpad's
+navigation key). Key positions still come from the vendor's device file. The look comes from a
+retailer's photo of the family's 60% model, since no picture of the full-size board was found,
+so the case has no indicator lights, knob or logo. A key held on the real keyboard stays down on
+the drawing until it is let go, and a change of effect, colour or brightness blends in over
+0.4 s. Corners are 2 to 4 px throughout.
+
 ## Left to the builder
 
 - Exact UI layout and styling, within the structure above, after the user sees a mockup.

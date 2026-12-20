@@ -6,6 +6,12 @@ brands, without installing either vendor's software.
 > **Status: keyboard and mouse lighting work.** The design is in
 > [docs/design.md](docs/design.md).
 
+## Start here
+
+**[`index.html`](index.html) is the main page.** Download or clone the repo, then open
+`index.html` in Chrome or Edge. It opens on the keyboard; use the **Mouse** link at the top to
+switch to [`mouse.html`](mouse.html).
+
 ## Why
 
 Every peripheral brand ships its own Windows app for RGB and button settings. Two devices from
