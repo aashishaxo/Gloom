@@ -8,9 +8,12 @@ brands, without installing either vendor's software.
 
 ## Start here
 
-**[`index.html`](index.html) is the main page.** Download or clone the repo, then open
-`index.html` in Chrome or Edge. It opens on the keyboard; use the **Mouse** link at the top to
-switch to [`mouse.html`](mouse.html).
+**Open it live: <https://aashishaxo.github.io/ICTUS/>** in Chrome or Edge. It opens on the
+keyboard; use the **Mouse** link at the top to switch to the
+[mouse page](https://aashishaxo.github.io/ICTUS/mouse.html).
+
+To run it from your own copy instead, download or clone the repo and open
+[`index.html`](index.html) in Chrome or Edge.
 
 ## Why
 
