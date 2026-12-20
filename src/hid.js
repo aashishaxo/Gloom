@@ -13,9 +13,10 @@
   }
 
   // report: { kind: 'output' | 'feature', reportId, data: Uint8Array }
-  // rule:   { kind, reportId, length, prefix: number[], zeroAt?: number[], zeroFrom }
+  // rule:   { kind, reportId, length, prefix: number[], zeroAt?: number[], zeroFrom, test? }
   //         zeroAt lists byte positions inside the packet that must be 0 (e.g. between a key number
-  //         and its colour); every byte from zeroFrom on must be 0 too.
+  //         and its colour); every byte from zeroFrom on must be 0 too. test(data), when given, must
+  //         also return true (for checks a prefix can't express, such as allowed addresses).
   function isAllowed(rules, report) {
     const { kind, reportId, data } = report;
     return rules.some((rule) =>
@@ -24,7 +25,8 @@
       data.length === rule.length &&
       rule.prefix.every((byte, i) => data[i] === byte) &&
       (rule.zeroAt || []).every((i) => data[i] === 0) &&
-      data.subarray(rule.zeroFrom).every((byte) => byte === 0));
+      data.subarray(rule.zeroFrom).every((byte) => byte === 0) &&
+      (!rule.test || rule.test(data) === true));
   }
 
   function describe(report) {
@@ -65,6 +67,15 @@
       if (!isAllowed(this.rules, report)) throw new BlockedReportError(`Blocked ${describe(report)}`);
       if (report.kind === 'feature') await this.device.sendFeatureReport(report.reportId, report.data);
       else await this.device.sendReport(report.reportId, report.data);
+    }
+
+    // Read a feature report (GET_REPORT); only report IDs the driver's rules name may be read.
+    async receiveFeature(reportId) {
+      if (!this.rules.some((rule) => rule.kind === 'feature' && rule.reportId === reportId)) {
+        throw new BlockedReportError(`Blocked reading feature report ${reportId}`);
+      }
+      const view = await this.device.receiveFeatureReport(reportId);
+      return new Uint8Array(view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength));
     }
 
     // Send a report and resolve with the device's next reply. Requests run strictly in order.
