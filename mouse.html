@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ICTUS: lighting for the Cosmic Byte Orcus</title>
+<meta name="description" content="Pick the Orcus mouse's built-in lighting effect, colours, brightness and speed, preview it, and save it to the mouse.">
+<meta name="theme-color" content="#dedad3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0a0a'/%3E%3Crect x='13' y='7' width='6' height='18' rx='1' fill='%23dedad3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="wrap bar__inner">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <span class="wordmark">ICTUS</span>
+    <nav class="devices" aria-label="Devices">
+      <a class="devices__item" href="index.html">Keyboard</a>
+      <a class="devices__item" href="#top" aria-current="page">Mouse</a>
+    </nav>
+    <p class="conn" data-state="idle"><span class="dot" aria-hidden="true"></span><span id="conn-text">Not connected</span></p>
+  </div>
+</header>
+
+<main id="top" class="wrap">
+  <div class="stage__head m-head">
+    <div class="stage__title">
+      <h1 id="title">Lighting for the Orcus</h1>
+      <p class="spec"><span class="nw">Cosmic Byte mouse</span> <span aria-hidden="true">·</span> <span class="nw">USB 30FA:1440</span></p>
+    </div>
+    <div class="stage__tools">
+      <p class="note" id="preview-note">Preview drawn by ICTUS. The mouse's own animation may differ.</p>
+      <button class="btn btn--secondary btn--sm" id="pause" type="button" aria-pressed="false" disabled>Pause preview</button>
+    </div>
+  </div>
+
+  <div class="m-layout">
+    <section class="m-stage" aria-labelledby="title">
+      <div class="m-frame">
+        <div class="mouse" id="mouse" role="img" aria-label="Drawing of the Orcus from above. Not connected."></div>
+        <p class="m-cap" id="m-cap" hidden></p>
+        <p class="sr" id="mouse-live" aria-live="polite"></p>
+        <div class="connect" id="connect-panel">
+          <p class="connect__lead" id="connect-lead">Connect your Orcus to set its lighting.</p>
+          <button class="btn btn--primary" id="connect" type="button">Connect mouse</button>
+          <p class="connect__hint" id="connect-hint">Close the Cosmic Byte app first. The mouse can't report its lighting, so ICTUS shows what it saved last, or the factory lighting the first time.</p>
+        </div>
+      </div>
+      <div class="dim" aria-hidden="true"><span>Top view</span></div>
+    </section>
+
+    <form class="m-panel" id="form" autocomplete="off" aria-labelledby="panel-title">
+      <h2 class="sr" id="panel-title">Lighting settings</h2>
+      <fieldset class="m-fields" id="fields" disabled>
+        <fieldset class="group m-effect">
+          <legend class="group__label">Effect <span class="group__value" id="v-effect"></span></legend>
+          <div class="effects" id="effects"></div>
+        </fieldset>
+
+        <fieldset class="group" id="g-brightness">
+          <legend class="group__label">Brightness <span class="group__value" id="v-brightness"></span></legend>
+          <div class="meter" id="brightness" style="--n: 7"></div>
+        </fieldset>
+        <fieldset class="group" id="g-speed">
+          <legend class="group__label">Speed <span class="group__value" id="v-speed"></span></legend>
+          <div class="meter" id="speed" style="--n: 6"></div>
+        </fieldset>
+
+        <fieldset class="group m-colours" id="g-colours">
+          <legend class="group__label">Colours <span class="group__value" id="v-colours"></span></legend>
+          <div class="colour" id="colour-body">
+            <div class="slots" id="slots"></div>
+            <div class="swatches m-swatches" id="swatches" role="radiogroup" aria-label="Preset colours for the picked slot"></div>
+            <div class="m-custom">
+              <label class="custom">
+                <input type="color" id="custom" value="#ffee00">
+                <span>Custom colour</span>
+              </label>
+              <p class="m-levels" id="levels"></p>
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="m-row">
+          <fieldset class="group" id="g-direction">
+            <legend class="group__label">Direction</legend>
+            <div class="m-dirs" id="directions"></div>
+          </fieldset>
+          <fieldset class="group" id="g-symmetry">
+            <legend class="group__label">Pattern</legend>
+            <label class="switch" id="symmetry-body">
+              <input type="checkbox" id="symmetry" role="switch">
+              <span class="switch__track" aria-hidden="true"></span>
+              <span>Symmetry</span>
+            </label>
+          </fieldset>
+        </div>
+      </fieldset>
+    </form>
+  </div>
+
+  <div class="save m-save">
+    <div class="m-save__text">
+      <p class="status" data-state="idle" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="status-text">Not connected.</span></p>
+      <p class="m-hint" id="app-note">Close the Cosmic Byte app before you save. If you open it later, it writes its own lighting back to the mouse.</p>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn--secondary" id="discard" type="button" form="form" disabled>Discard changes</button>
+      <button class="btn btn--primary" id="save" type="submit" form="form" disabled>Save to mouse</button>
+    </div>
+  </div>
+
+  <details class="bytes" id="bytes">
+    <summary class="bytes__summary">
+      <span class="bytes__title">Bytes Save will write</span>
+      <code class="bytes__inline" id="bytes-inline"></code>
+      <span class="bytes__rest" id="bytes-rest"></span>
+    </summary>
+    <ol class="bytes__grid m-bytes" id="bytes-grid" aria-label="Lighting bytes in the mouse's memory"></ol>
+    <p class="m-bytes__note" id="bytes-note"></p>
+  </details>
+</main>
+
+<footer class="wrap foot">
+  <p>Nothing is written to the mouse until you press Save to mouse. ICTUS writes only the lighting part of the mouse's memory: DPI levels, buttons and macros stay as they are.</p>
+  <p>ICTUS is an independent project, not made or endorsed by Cosmic Byte. Fonts: Manrope and JetBrains Mono, SIL Open Font License.</p>
+</footer>
+
+<script src="src/hid.js"></script>
+<script src="src/drivers/cosmicbyte-orcus.js"></script>
+<script src="src/mouse-preview.js"></script>
+<script src="src/mouse.js"></script>
+</body>
+</html>
